@@ -660,6 +660,8 @@ class MainActivity : Activity() {
     private fun effects(): LauncherEffects = if (currentPreset == PerformancePreset.CUSTOM) customProfile().effects() else LauncherEffects.forPreset(currentPreset)
 
     private fun animateAppFocus(view: View, focused: Boolean) {
+        // Glass is a focus treatment for controls and app tiles, never for the wallpaper.
+        view.background = if (focused) glassFocusBackground() else focusTileBackground()
         if (!effects().appTransitions) {
             view.animate().cancel()
             view.alpha = if (focused) 1f else 0.88f
@@ -680,6 +682,23 @@ class MainActivity : Activity() {
             .withLayer()
             .start()
         view.elevation = if (focused) dp(12).toFloat() else 0f
+    }
+
+    private fun glassFocusBackground(): android.graphics.drawable.Drawable {
+        val strength = if (currentPreset == PerformancePreset.CUSTOM) customProfile().glassOpacity
+            else effects().glassOpacity
+        val fillAlpha = (24 + strength * 150 / 100).coerceIn(24, 174)
+        val strokeAlpha = (90 + strength * 150 / 100).coerceIn(90, 240)
+        return android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+            intArrayOf(
+                (fillAlpha shl 24) or 0x00FFFFFF,
+                ((fillAlpha * 3 / 4) shl 24) or 0x00DDEBFA
+            )
+        ).apply {
+            cornerRadius = dp(14).toFloat()
+            setStroke(dp(2), (strokeAlpha shl 24) or 0x00E8F4FF)
+        }
     }
 
     private fun renderContinueWatching() {
