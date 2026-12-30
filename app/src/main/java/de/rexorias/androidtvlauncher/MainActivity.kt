@@ -221,14 +221,8 @@ class MainActivity : Activity() {
             runOnUiThread {
                 if (bitmap != null) wallpaperHero?.setPoster(bitmap)
                 wallpaperLibrary.selectedVideoUrl()?.let { videoUrl ->
-                    wallpaperLibrary.loadAnimation(videoUrl) { localUri ->
-                        runOnUiThread {
-                            if (localUri != null) {
-                                wallpaperHero?.setAnimatedSource(localUri)
-                                applyWallpaperProfile()
-                            }
-                        }
-                    }
+                    wallpaperHero?.setAnimatedSource(android.net.Uri.parse(videoUrl))
+                    applyWallpaperProfile()
                 }
             }
         }
@@ -316,19 +310,8 @@ class MainActivity : Activity() {
                                     val videoUrl = wallpaper.videoUrl
                                     if (videoUrl != null) {
                                         wallpaperHero?.setAnimationAllowed(false)
-                                        Toast.makeText(this@MainActivity, "Animation wird geladen …", Toast.LENGTH_SHORT).show()
-                                        wallpaperLibrary.loadAnimation(videoUrl) { localUri ->
-                                            runOnUiThread {
-                                                if (localUri != null) {
-                                                    wallpaperHero?.setAnimatedSource(localUri)
-                                                    applyWallpaperProfile()
-                                                    Toast.makeText(this@MainActivity, "Animierter Hintergrund bereit", Toast.LENGTH_SHORT).show()
-                                                } else {
-                                                    wallpaperHero?.setAnimatedSource(null)
-                                                    Toast.makeText(this@MainActivity, "Animation konnte nicht geladen werden. Das Vorschaubild bleibt aktiv.", Toast.LENGTH_LONG).show()
-                                                }
-                                            }
-                                        }
+                                        wallpaperHero?.setAnimatedSource(android.net.Uri.parse(videoUrl))
+                                        applyWallpaperProfile()
                                     } else {
                                         wallpaperHero?.setAnimatedSource(null)
                                         applyWallpaperProfile()
