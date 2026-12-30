@@ -12,6 +12,7 @@ data class WatchNextItem(
     val sourcePackage: String,
     val sourceName: String,
     val intentUri: String?,
+    val posterArtUri: String?,
     val engagementTime: Long,
     val playbackPosition: Long,
     val duration: Long
@@ -25,6 +26,7 @@ class WatchNextRepository(private val context: Context) {
             TvContract.WatchNextPrograms.COLUMN_TITLE,
             TvContract.WatchNextPrograms.COLUMN_PACKAGE_NAME,
             TvContract.WatchNextPrograms.COLUMN_INTENT_URI,
+            TvContract.WatchNextPrograms.COLUMN_POSTER_ART_URI,
             TvContract.WatchNextPrograms.COLUMN_LAST_ENGAGEMENT_TIME_UTC_MILLIS,
             TvContract.WatchNextPrograms.COLUMN_LAST_PLAYBACK_POSITION_MILLIS,
             TvContract.WatchNextPrograms.COLUMN_DURATION_MILLIS
@@ -38,6 +40,7 @@ class WatchNextRepository(private val context: Context) {
                 val titleCol = cursor.getColumnIndexOrThrow(TvContract.WatchNextPrograms.COLUMN_TITLE)
                 val packageCol = cursor.getColumnIndexOrThrow(TvContract.WatchNextPrograms.COLUMN_PACKAGE_NAME)
                 val intentCol = cursor.getColumnIndexOrThrow(TvContract.WatchNextPrograms.COLUMN_INTENT_URI)
+                val posterCol = cursor.getColumnIndexOrThrow(TvContract.WatchNextPrograms.COLUMN_POSTER_ART_URI)
                 val engagementCol = cursor.getColumnIndexOrThrow(TvContract.WatchNextPrograms.COLUMN_LAST_ENGAGEMENT_TIME_UTC_MILLIS)
                 val positionCol = cursor.getColumnIndexOrThrow(TvContract.WatchNextPrograms.COLUMN_LAST_PLAYBACK_POSITION_MILLIS)
                 val durationCol = cursor.getColumnIndexOrThrow(TvContract.WatchNextPrograms.COLUMN_DURATION_MILLIS)
@@ -51,6 +54,7 @@ class WatchNextRepository(private val context: Context) {
                         sourcePackage = pkg,
                         sourceName = appName(pkg),
                         intentUri = if (cursor.isNull(intentCol)) null else cursor.getString(intentCol),
+                        posterArtUri = if (cursor.isNull(posterCol)) null else cursor.getString(posterCol),
                         engagementTime = if (cursor.isNull(engagementCol)) 0L else cursor.getLong(engagementCol),
                         playbackPosition = if (cursor.isNull(positionCol)) 0L else cursor.getLong(positionCol),
                         duration = if (cursor.isNull(durationCol)) 0L else cursor.getLong(durationCol)
