@@ -20,6 +20,9 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import android.graphics.Bitmap
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.qrcode.QRCodeWriter
 
 class MainActivity : Activity() {
     private val catalog by lazy { AppCatalog(this) }
@@ -35,6 +38,7 @@ class MainActivity : Activity() {
     private var currentPreset: PerformancePreset = PerformancePreset.MINI
     private val animationPickerRequest = 4201
     private val sleepTimer by lazy { SleepTimer(this) }
+    private var phoneImportServer: PhoneImportServer? = null
     private val timerHandler = Handler(Looper.getMainLooper())
     private var sleepStatus: TextView? = null
     private val timerTicker = object : Runnable {
@@ -63,6 +67,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        phoneImportServer?.stop()
         wallpaperHero?.release()
         super.onDestroy()
     }
@@ -216,6 +221,11 @@ class MainActivity : Activity() {
 
 
     private fun loadSelectedWallpaper() {
+        val personalPath = profilePrefs.getString("personal_wallpaper_path", null)
+        if (!personalPath.isNullOrBlank()) {
+            val personal = android.graphics.BitmapFactory.decodeFile(personalPath)
+            if (personal != null) { wallpaperHero?.setPoster(personal); wallpaperHero?.setAnimatedSource(null); return }
+        }
         val url = wallpaperLibrary.selectedUrl() ?: return
         wallpaperLibrary.loadBitmap(url) { bitmap ->
             runOnUiThread {
@@ -230,12 +240,58 @@ class MainActivity : Activity() {
         val sources = wallpaperLibrary.availableSources()
         AlertDialog.Builder(this)
             .setTitle("Bildquelle auswählen")
-            .setItems(sources.map { it.name + " · " + it.description }.toTypedArray()) { _, index ->
-                val source = sources[index]
-                showWallpaperLibrary(source.id, source.name)
+            .setItems((sources.map { it.name + " · " + it.description } + "Eigenes Foto vom Handy per QR importieren").toTypedArray()) { _, index ->
+                if (index == sources.size) startPhonePhotoImport() else {
+                    val source = sources[index]
+                    showWallpaperLibrary(source.id, source.name)
+                }
             }
             .setNegativeButton("Abbrechen", null)
             .show()
+    }
+
+
+    private fun startPhonePhotoImport() {
+        val server = PhoneImportServer(this) { file ->
+            runOnUiThread {
+                profilePrefs.edit().putString("personal_wallpaper_path", file.absolutePath).remove("local_video_uri").apply()
+                val bitmap = android.graphics.BitmapFactory.decodeFile(file.absolutePath)
+                if (bitmap != null) wallpaperHero?.setPoster(bitmap)
+                wallpaperHero?.setAnimatedSource(null)
+                applyWallpaperProfile()
+                Toast.makeText(this, "Eigenes Foto als Hintergrund übernommen", Toast.LENGTH_LONG).show()
+            }
+        }
+        try {
+            val session = server.start()
+            phoneImportServer = server
+            val qr = QRCodeWriter().encode(session.url, BarcodeFormat.QR_CODE, 720, 720)
+            val bitmap = Bitmap.createBitmap(720, 720, Bitmap.Config.RGB_565)
+            for (y in 0 until 720) for (x in 0 until 720) bitmap.setPixel(x, y, if (qr[x, y]) 0xFF10151D.toInt() else 0xFFFFFFFF.toInt())
+            val content = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setPadding(dp(18), dp(12), dp(18), dp(12))
+            }
+            content.addView(ImageView(this).apply { setImageBitmap(bitmap); contentDescription = "QR-Code zum Fotoimport" },
+                LinearLayout.LayoutParams(dp(260), dp(260)))
+            content.addView(TextView(this).apply {
+                text = "1. Handy mit demselben WLAN verbinden.\n2. QR-Code mit der Kamera scannen.\n3. Foto auswählen, anpassen und übernehmen.\n\nPIN: ${session.pin}\n\nDie Verbindung ist nur für diesen Import aktiv."
+                textSize = 15f
+                setTextColor(0xFFE8EDF3.toInt())
+                setPadding(0, dp(12), 0, dp(8))
+            })
+            val dialog = AlertDialog.Builder(this)
+                .setTitle("Foto vom Handy importieren")
+                .setView(content)
+                .setNegativeButton("Abbrechen") { _, _ -> server.stop(); phoneImportServer = null }
+                .create()
+            dialog.setOnDismissListener { server.stop(); if (phoneImportServer === server) phoneImportServer = null }
+            dialog.show()
+        } catch (error: Exception) {
+            server.stop()
+            Toast.makeText(this, "Fotoimport konnte nicht gestartet werden: ${error.message}", Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun showWallpaperLibrary(sourceId: String, sourceName: String) {
