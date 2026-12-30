@@ -418,10 +418,11 @@ class MainActivity : Activity() {
     )
 
     private fun applyWallpaperProfile() {
+        val source = wallpaperLibrary.selectedVideoUrl()
         val allowed = when (currentPreset) {
             PerformancePreset.MINI, PerformancePreset.MEDIUM -> false
-            PerformancePreset.MAX -> deviceCapabilities.allowAnimatedWallpaper(PerformancePreset.MAX)
-            PerformancePreset.CUSTOM -> customProfile().animatedWallpaper && deviceCapabilities.allowAnimatedWallpaper(PerformancePreset.CUSTOM)
+            PerformancePreset.MAX -> deviceCapabilities.allowAnimatedWallpaper(PerformancePreset.MAX, source)
+            PerformancePreset.CUSTOM -> customProfile().animatedWallpaper && deviceCapabilities.allowAnimatedWallpaper(PerformancePreset.CUSTOM, source)
         }
         wallpaperHero?.setAnimationAllowed(allowed)
     }
