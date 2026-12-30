@@ -100,7 +100,7 @@ class MainActivity : Activity() {
             isFocusable = true
             isClickable = true
             contentDescription = "Hintergrundbild-Bibliothek öffnen"
-            setOnClickListener { showWallpaperLibrary() }
+            setOnClickListener { chooseWallpaperSource() }
         }
         hero.addView(wallpaperButton, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.WRAP_CONTENT, dp(46), Gravity.BOTTOM or Gravity.END
@@ -204,7 +204,19 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun showWallpaperLibrary() {
+    private fun chooseWallpaperSource() {
+        val sources = wallpaperLibrary.availableSources()
+        AlertDialog.Builder(this)
+            .setTitle("Bildquelle auswählen")
+            .setItems(sources.map { it.name + " · " + it.description }.toTypedArray()) { _, index ->
+                val source = sources[index]
+                showWallpaperLibrary(source.id, source.name)
+            }
+            .setNegativeButton("Abbrechen", null)
+            .show()
+    }
+
+    private fun showWallpaperLibrary(sourceId: String, sourceName: String) {
         val progress = TextView(this).apply {
             text = "Bildbibliothek wird geladen …"
             textSize = 16f
@@ -215,12 +227,12 @@ class MainActivity : Activity() {
             addView(progress)
         }
         val dialog = AlertDialog.Builder(this)
-            .setTitle("Hintergrundbilder")
+            .setTitle("Hintergrundbilder · " + sourceName)
             .setView(galleryContent)
             .setNegativeButton("Schließen", null)
             .create()
         dialog.show()
-        wallpaperLibrary.loadCatalog { result ->
+        wallpaperLibrary.loadCatalog(sourceId) { result ->
             runOnUiThread {
                 if (!dialog.isShowing) return@runOnUiThread
                 result.onSuccess { wallpapers ->
