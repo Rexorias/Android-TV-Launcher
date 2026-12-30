@@ -26,7 +26,7 @@ class WallpaperLibrary(context: Context) {
 
     fun select(wallpaper: Wallpaper) {
         preferences.edit()
-            .putString(KEY_SELECTED_URL, wallpaper.imageUrl)
+            .putString(KEY_SELECTED_URL, wallpaper.thumbnailUrl)
             .putString(KEY_SELECTED_TITLE, wallpaper.title)
             .putString(KEY_SELECTED_ARTIST, wallpaper.artist)
             .putString(KEY_SELECTED_LICENSE, wallpaper.license)
@@ -52,7 +52,7 @@ class WallpaperLibrary(context: Context) {
                     .appendQueryParameter("gcmlimit", "30")
                     .appendQueryParameter("prop", "imageinfo")
                     .appendQueryParameter("iiprop", "url|extmetadata")
-                    .appendQueryParameter("iiurlwidth", "640")
+                    .appendQueryParameter("iiurlwidth", "1920")
                     .appendQueryParameter("format", "json")
                     .build().toString()
                 val json = JSONObject(readUrl(query))
