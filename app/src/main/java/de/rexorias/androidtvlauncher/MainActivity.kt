@@ -862,72 +862,90 @@ class MainActivity : Activity() {
             text = "Weiterschauen"
             textSize = 22f
             setTextColor(0xFFE8EDF3.toInt())
-            setPadding(0, dp(24), 0, dp(12))
+            setPadding(0, dp(24), 0, dp(8))
         })
-        val cards = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        items.forEach { item ->
-            val card = FrameLayout(this).apply {
-                background = focusTileBackground()
-                isFocusable = true
-                isClickable = true
-                contentDescription = "${item.title}, ${item.sourceName}, weiterschauen"
-                setOnClickListener { watchNext.open(item) }
-                setOnFocusChangeListener { view, focused -> animateAppFocus(view, focused) }
-                clipToOutline = true
-            }
-            val poster = ImageView(this).apply {
-                scaleType = ImageView.ScaleType.CENTER_CROP
-                setBackgroundColor(0xFF263747.toInt())
-                contentDescription = "${item.title} Titelbild"
-            }
-            card.addView(poster, FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
-            ))
-            val details = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.BOTTOM
-                setPadding(dp(12), dp(28), dp(12), dp(10))
-                background = android.graphics.drawable.GradientDrawable(
-                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                    intArrayOf(0x00000000, 0xD9000000.toInt())
-                )
-            }
-            details.addView(TextView(this).apply {
-                text = item.title
-                textSize = 14f
-                maxLines = 2
-                setTextColor(0xFFFFFFFF.toInt())
-            })
-            details.addView(TextView(this).apply {
-                text = item.sourceName
-                textSize = 11f
-                maxLines = 1
-                setTextColor(0xFFD8E1EA.toInt())
-                setPadding(0, dp(4), 0, 0)
-            })
-            if (item.duration > 0L) {
-                val progress = (item.playbackPosition.toFloat() / item.duration.toFloat()).coerceIn(0f, 1f)
-                details.addView(android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
-                    max = 1000
-                    this.progress = (progress * 1000).toInt()
-                    progressTintList = android.content.res.ColorStateList.valueOf(0xFFFFFFFF.toInt())
-                    progressBackgroundTintList = android.content.res.ColorStateList.valueOf(0x66FFFFFF)
-                }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(3)).apply {
-                    topMargin = dp(7)
+
+        // Each streaming portal gets its own horizontal filmstrip.
+        items.groupBy { it.sourcePackage to it.sourceName }
+            .toList()
+            .sortedBy { it.first.second.lowercase() }
+            .forEach { (portal, portalItems) ->
+                continueSection.addView(TextView(this).apply {
+                    text = portal.second
+                    textSize = 17f
+                    setTextColor(0xFFF4F7FA.toInt())
+                    setPadding(0, dp(14), 0, dp(9))
                 })
+
+                val cards = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                }
+                portalItems.sortedByDescending { it.engagementTime }.forEach { item ->
+                    val card = FrameLayout(this).apply {
+                        background = focusTileBackground()
+                        isFocusable = true
+                        isClickable = true
+                        contentDescription = "${item.title}, ${item.sourceName}, weiterschauen"
+                        setOnClickListener { watchNext.open(item) }
+                        setOnFocusChangeListener { view, focused -> animateAppFocus(view, focused) }
+                        clipToOutline = true
+                    }
+                    val poster = ImageView(this).apply {
+                        scaleType = ImageView.ScaleType.CENTER_CROP
+                        setBackgroundColor(0xFF263747.toInt())
+                        contentDescription = "${item.title} Titelbild"
+                    }
+                    card.addView(poster, FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+                    ))
+                    val details = LinearLayout(this).apply {
+                        orientation = LinearLayout.VERTICAL
+                        gravity = Gravity.BOTTOM
+                        setPadding(dp(12), dp(28), dp(12), dp(10))
+                        background = android.graphics.drawable.GradientDrawable(
+                            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                            intArrayOf(0x00000000, 0xD9000000.toInt())
+                        )
+                    }
+                    details.addView(TextView(this).apply {
+                        text = item.title
+                        textSize = 14f
+                        maxLines = 2
+                        setTextColor(0xFFFFFFFF.toInt())
+                    })
+                    if (item.duration > 0L) {
+                        val progress = (item.playbackPosition.toFloat() / item.duration.toFloat()).coerceIn(0f, 1f)
+                        details.addView(android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+                            max = 1000
+                            this.progress = (progress * 1000).toInt()
+                            progressTintList = android.content.res.ColorStateList.valueOf(0xFFFFFFFF.toInt())
+                            progressBackgroundTintList = android.content.res.ColorStateList.valueOf(0x66FFFFFF)
+                        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(3)).apply {
+                            topMargin = dp(7)
+                        })
+                    }
+                    card.addView(details, FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.MATCH_PARENT, dp(70), Gravity.BOTTOM
+                    ))
+                    item.posterArtUri?.let { loadWatchNextPoster(it, poster) }
+                    cards.addView(card, LinearLayout.LayoutParams(dp(250), dp(142)).apply {
+                        marginEnd = dp(14)
+                    })
+                }
+                val filmstrip = HorizontalScrollView(this).apply {
+                    isHorizontalScrollBarEnabled = false
+                    isSmoothScrollingEnabled = true
+                    isFocusable = false
+                    descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
+                    clipToPadding = false
+                    setPadding(dp(2), dp(5), dp(26), dp(8))
+                    addView(cards)
+                }
+                continueSection.addView(filmstrip, LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, dp(158)
+                ))
             }
-            card.addView(details, FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, dp(78), Gravity.BOTTOM
-            ))
-            item.posterArtUri?.let { loadWatchNextPoster(it, poster) }
-            cards.addView(card, LinearLayout.LayoutParams(dp(250), dp(142)).apply {
-                marginEnd = dp(14)
-            })
-        }
-        continueSection.addView(HorizontalScrollView(this).apply {
-            isHorizontalScrollBarEnabled = false
-            addView(cards)
-        })
     }
 
     private fun loadWatchNextPoster(uri: String, target: ImageView) {
