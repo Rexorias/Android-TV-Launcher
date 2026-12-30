@@ -50,3 +50,31 @@ Privacy and safety requirements:
 - Show an explicit completion result and allow deletion from the TV.
 
 Android 12 does not prevent this design. The main engineering work is a small embedded HTTP server, QR generation, and robust upload validation. The current launcher build has not yet implemented or tested this receiver; this document records the verified feasibility and the planned security contract.
+
+
+## Research: animated wallpaper sources on GitHub
+
+A first scan found several potentially useful repositories. They are not all equally suitable for redistribution:
+
+### Preferred candidate for a first test collection
+- `notgamermx/wallpaper`: https://github.com/notgamermx/wallpaper
+- Publishes 25 original animated WebM loops and matching still images, 1920 x 1080, six seconds each, under CC0 according to its README.
+- Categories include nature, space, abstract, anime-style scenery and gaming-style backgrounds.
+- This is a strong candidate for a small proof-of-concept collection. It is WebM rather than GIF, which is preferable for smooth full-screen animation and more efficient decoding. Confirm the individual files and metadata before importing them.
+
+### GIF discovery candidate, not cleared for redistribution
+- `Realdhiru/wallps`: https://github.com/Realdhiru/wallps
+- Its gallery lists 55 GIFs, including several 1080p 16:9 loops, plus seasonal-adjacent themes such as Nord, Sakura and Sunset.
+- Important rights warning: the repository says the wallpaper works belong to their respective artists; its MIT license applies to scripts/templates, not automatically to the images. Do not bundle or redistribute these GIFs unless each asset's own license or creator permission is confirmed. It can be used as a discovery/reference gallery only for now.
+
+### Video collection with unclear asset rights
+- `adiambassador/wallpapers`: https://github.com/adiambassador/wallpapers
+- Contains MP4/WebM animated wallpapers, generally 1080p/1440p, with categories such as abstract and game/anime themes.
+- No clear asset license was found in the inspected README. Do not redistribute its media without checking each creator's rights.
+
+### Integration decision
+- Do not hotlink arbitrary GitHub raw files as the production wallpaper CDN. GitHub is source hosting, not a guaranteed media-delivery service; files may move, repositories may disappear, and bandwidth/rate limits are not a product SLA.
+- Maintain a curated catalog with title, category, preview, format, dimensions, duration, file size, creator/source URL and explicit asset license.
+- Download approved assets into our own controlled release/storage location or package a small starter set. Keep source attribution and license text with every asset.
+- Prefer WebM/MP4 for high-quality animated scenes; keep GIF as an optional compatibility format for short, small pixel-art loops.
+- Seasonal Christmas/sleigh scenes were not verified in a clearly redistributable GitHub collection during this scan. We should create original seasonal loops or source them individually from repositories with explicit per-asset permissive licenses.
