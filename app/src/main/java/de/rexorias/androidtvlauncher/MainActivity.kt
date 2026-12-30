@@ -204,7 +204,7 @@ class MainActivity : Activity() {
             setPadding(0, dp(8), 0, dp(10))
         })
         panel.addView(TextView(this).apply {
-            text = "Timer des Launchers. Das automatische Ausschalten und das Auslesen des TV-eigenen Timers benötigen eine unterstützte Hersteller-Schnittstelle."
+            text = "Timer-Konzept: TV-Timer auslesen und Standby auslösen werden je nach Hersteller separat angebunden."
             textSize = 11f
             setTextColor(0xFF9EACBA.toInt())
             setPadding(0, 0, 0, dp(10))
@@ -224,7 +224,7 @@ class MainActivity : Activity() {
                 setOnClickListener {
                     Toast.makeText(
                         this@MainActivity,
-                        "Sleep-Timer für $minutes Minuten ausgewählt. TV-Abschaltung ist auf diesem Gerät noch nicht angebunden.",
+                        "UI-Prototyp: $minutes Minuten gewählt. Countdown und TV-Abschaltung sind noch nicht aktiv.",
                         Toast.LENGTH_LONG
                     ).show()
                 }
