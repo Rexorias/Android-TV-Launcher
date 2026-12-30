@@ -56,3 +56,21 @@ For images that are not 16:9, the UI must preview the final composition before a
 - Test large portrait and landscape photos, including family faces near all four edges.
 - Measure import time, memory use and rendered sharpness on the TV.
 - Tune file-size and image-count limits from observed storage and performance.
+
+
+## Animated wallpapers (GIF and animated WebP)
+
+Animated wallpapers are supported in principle on the Android 12 target. Android's `ImageDecoder.decodeDrawable` returns an `AnimatedImageDrawable` for animated GIF and animated WebP; `AnimatedImageDrawable` can be started and configured with `REPEAT_INFINITE`. The framework decodes subsequent frames on a separate thread and animates only while the drawable is displayed.
+
+Product policy for the first animated-wallpaper implementation:
+- Accept animated GIF and animated WebP only when the device decoder successfully identifies and decodes them.
+- Keep JPEG/PNG/WebP still images as the default, lightweight option.
+- Enforce upload limits separately for animation: initial proposal 15 MiB, maximum canvas 1920 x 1080, maximum 60 seconds, and maximum 30 frames per second. These are conservative product limits, not Android or Sony hardware specifications; tune after testing.
+- Inspect frame count, dimensions and duration before accepting. Reject malformed files, extreme frame counts, oversized canvases and decompression bombs.
+- Render into the same 16:9 wallpaper frame and use the same no-crop default: preserve the complete animation canvas, proportionally fit it, and fill any unused area with a blurred/dimmed still from the animation's first frame. Never crop faces by default.
+- Do not upscale low-resolution animation and do not promise 4K animation merely because the TV panel is 4K.
+- Provide a visible pause/static mode and automatically pause animation when the launcher is not in the foreground, the screen is off, or the device enters a power-saving state where the app can detect it.
+- Only one animated wallpaper may run at a time. Stop and release the drawable when replaced or when the launcher leaves the foreground.
+- Keep animation opt-in. Static wallpaper remains the default for performance and power use.
+
+The Sony XR-65X94J / Android TV 12 combination still requires on-device validation for actual GIF/WebP decoding, smoothness, memory use, heat and long-running stability. A successful Android API decode does not guarantee that every file will perform well on the TV.
