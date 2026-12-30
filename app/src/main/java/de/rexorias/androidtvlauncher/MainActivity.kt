@@ -1,5 +1,6 @@
 package de.rexorias.androidtvlauncher
 
+import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
@@ -30,6 +31,9 @@ class MainActivity : Activity() {
     private lateinit var controlScrim: View
     private val permissionRequest = 4102
     private var controlCenterOpen = false
+    private val profilePrefs by lazy { getSharedPreferences("launcher_profile", MODE_PRIVATE) }
+    private var currentPreset: PerformancePreset = PerformancePreset.MINI
+    private val animationPickerRequest = 4201
     private val sleepTimer by lazy { SleepTimer(this) }
     private val timerHandler = Handler(Looper.getMainLooper())
     private var sleepStatus: TextView? = null
@@ -43,6 +47,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.decorView.setBackgroundColor(0xFF10151D.toInt())
+        currentPreset = runCatching { PerformancePreset.valueOf(profilePrefs.getString("preset", "MINI") ?: "MINI") }.getOrDefault(PerformancePreset.MINI)
         renderHome()
         requestWatchNextPermissionIfNeeded()
     }
@@ -298,7 +303,7 @@ class MainActivity : Activity() {
                             wallpaperLibrary.select(wallpaper)
                             wallpaperLibrary.loadBitmap(wallpaper.imageUrl) { bitmap ->
                                 runOnUiThread {
-                                    if (bitmap != null) wallpaperHero?.setImageBitmap(bitmap)
+                                    if (bitmap != null) wallpaperHero?.setPoster(bitmap)
                                 }
                             }
                             dialog.dismiss()
@@ -321,6 +326,42 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun addWallpaperPerformanceSection(panel: LinearLayout) {
+        panel.addView(TextView(this).apply { text = "Wallpaper & Leistung"; textSize = 19f; setTextColor(0xFFF4F7FA.toInt()); setPadding(0, dp(14), 0, dp(8)) })
+        val status = TextView(this).apply { textSize = 13f; setTextColor(0xFFB7C4D0.toInt()) }
+        fun refresh() { status.text = "Aktives Profil: " + currentPreset.name }
+        refresh(); panel.addView(status)
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        listOf(PerformancePreset.MINI to "Mini", PerformancePreset.MEDIUM to "Medium", PerformancePreset.MAX to "Max", PerformancePreset.CUSTOM to "Custom").forEach { (preset, label) ->
+            val button = TextView(this).apply { text = label; gravity = Gravity.CENTER; setTextColor(0xFFF4F7FA.toInt()); background = focusTileBackground(); isFocusable = true; setOnClickListener { currentPreset = preset; profilePrefs.edit().putString("preset", preset.name).apply(); applyWallpaperProfile(); refresh(); Toast.makeText(this@MainActivity, "Profil $label aktiviert", Toast.LENGTH_SHORT).show() } }
+            row.addView(button, LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginEnd = dp(5) })
+        }
+        panel.addView(row)
+        val choose = TextView(this).apply { text = "Animierten Hintergrund auswählen"; gravity = Gravity.CENTER; setTextColor(0xFFF4F7FA.toInt()); background = focusTileBackground(); isFocusable = true; setPadding(dp(8), dp(10), dp(8), dp(10)); setOnClickListener { openAnimationPicker() } }
+        panel.addView(choose, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(8) })
+    }
+
+    private fun applyWallpaperProfile() {
+        wallpaperHero?.setAnimationAllowed(currentPreset == PerformancePreset.MAX || currentPreset == PerformancePreset.CUSTOM)
+    }
+
+    private fun openAnimationPicker() {
+        if (currentPreset != PerformancePreset.MAX && currentPreset != PerformancePreset.CUSTOM) { Toast.makeText(this, "Animationen sind nur in Max und Custom verfügbar", Toast.LENGTH_LONG).show(); return }
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply { addCategory(Intent.CATEGORY_OPENABLE); type = "video/*"; putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("video/mp4", "video/webm")); addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION) }
+        try { startActivityForResult(intent, animationPickerRequest) } catch (_: Exception) { Toast.makeText(this, "Dateiauswahl ist nicht verfügbar", Toast.LENGTH_LONG).show() }
+    }
+
+    @Deprecated("Legacy result callback for Android TV document picker compatibility")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == animationPickerRequest && resultCode == RESULT_OK) {
+            val uri = data?.data ?: return
+            try { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Exception) { }
+            wallpaperHero?.setAnimatedSource(uri)
+            applyWallpaperProfile()
+            Toast.makeText(this, "Animierter Hintergrund ausgewählt", Toast.LENGTH_SHORT).show()
+        }
+    }
     private fun buildControlCenter(): LinearLayout {
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -348,6 +389,7 @@ class MainActivity : Activity() {
         addControlAction(panel, "Bild & Anzeige", "Bildmodus und Anzeigeeinstellungen", Settings.ACTION_DISPLAY_SETTINGS)
         addControlAction(panel, "Ton", "Audioausgabe und Toneinstellungen", Settings.ACTION_SOUND_SETTINGS)
         addSleepTimerSection(panel)
+        addWallpaperPerformanceSection(panel)
         addControlAction(panel, "Alle Einstellungen", "Systemeinstellungen des Fernsehers öffnen", Settings.ACTION_SETTINGS)
         panel.addView(TextView(this).apply {
             text = "Direkte Schalter für WLAN, Lautstärke und Standby hängen vom TV-Hersteller und dessen Freigaben ab."
