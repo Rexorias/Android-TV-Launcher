@@ -34,6 +34,7 @@ class WallpaperRenderer(context: Context) : FrameLayout(context) {
     private var animationUri: Uri? = null
     private var animationAllowed = false
     private var surfaceVisible = true
+    private var launcherStarted = false
     private var prepared = false
     private var released = false
 
@@ -46,6 +47,7 @@ class WallpaperRenderer(context: Context) : FrameLayout(context) {
                     video.setVideoURI(uri)
                     prepared = true
                 } else if (!video.isPlaying) {
+                    poster.visibility = View.GONE
                     video.start()
                 }
             }
@@ -58,7 +60,10 @@ class WallpaperRenderer(context: Context) : FrameLayout(context) {
         video.setOnPreparedListener { player ->
             player.isLooping = true
             video.visibility = View.VISIBLE
-            poster.visibility = View.VISIBLE
+            if (animationAllowed && surfaceVisible && launcherStarted && !released) {
+                poster.visibility = View.GONE
+                video.start()
+            }
             reconcilePlayback()
         }
     }
@@ -88,10 +93,12 @@ class WallpaperRenderer(context: Context) : FrameLayout(context) {
     }
 
     fun onLauncherStarted() {
+        launcherStarted = true
         playbackGate.onLauncherStarted()
     }
 
     fun onLauncherStopped() {
+        launcherStarted = false
         playbackGate.onLauncherStopped()
     }
 
