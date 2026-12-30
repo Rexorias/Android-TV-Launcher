@@ -357,6 +357,7 @@ class MainActivity : Activity() {
         listOf(PerformancePreset.MINI to "Mini", PerformancePreset.MEDIUM to "Medium", PerformancePreset.MAX to "Max", PerformancePreset.CUSTOM to "Custom").forEach { (preset, label) ->
             val button = TextView(this).apply {
                 text = label; gravity = Gravity.CENTER; setTextColor(0xFFF4F7FA.toInt()); background = focusTileBackground(); isFocusable = true
+                setOnFocusChangeListener { view, focused -> applyGlassFocus(view, focused) }
                 setOnClickListener {
                     currentPreset = preset
                     profilePrefs.edit().putString("preset", preset.name).apply()
@@ -401,6 +402,25 @@ class MainActivity : Activity() {
         addCustomToggle("Kontrollzentrum-Animation", "custom_control_animation", true)
         addCustomToggle("Schatten", "custom_shadows", false)
         addCustomToggle("Animierter Hintergrund", "custom_animated_wallpaper", false)
+        val glassStyleButton = TextView(this).apply {
+            text = "Glasstil: ${customProfile().glassStyle.name} · Stil wechseln"
+            gravity = Gravity.CENTER
+            setTextColor(0xFFF4F7FA.toInt())
+            background = focusTileBackground()
+            isFocusable = true
+            setOnFocusChangeListener { view, focused -> applyGlassFocus(view, focused) }
+            setOnClickListener {
+                val next = when (customProfile().glassStyle) {
+                    GlassStyle.CLEAR -> GlassStyle.FROSTED
+                    GlassStyle.FROSTED -> GlassStyle.CRYSTAL
+                    GlassStyle.CRYSTAL -> GlassStyle.CLEAR
+                }
+                profilePrefs.edit().putString("custom_glass_style", next.name).putString("preset", PerformancePreset.CUSTOM.name).apply()
+                currentPreset = PerformancePreset.CUSTOM
+                text = "Glasstil: ${next.name} · Stil wechseln"
+            }
+        }
+        panel.addView(glassStyleButton, LinearLayout.LayoutParams(-1, dp(44)).apply { topMargin = dp(5) })
         val choose = TextView(this).apply { text = "Animierten Hintergrund auswählen"; gravity = Gravity.CENTER; setTextColor(0xFFF4F7FA.toInt()); background = focusTileBackground(); isFocusable = true; setPadding(dp(8), dp(10), dp(8), dp(10)); setOnClickListener { openAnimationPicker() } }
         panel.addView(choose, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(8) })
     }
@@ -591,6 +611,7 @@ class MainActivity : Activity() {
             isClickable = true
             setOnClickListener { openSystemSettings(action) }
             setOnFocusChangeListener { view, focused ->
+                applyGlassFocus(view, focused)
                 view.alpha = if (focused) 1f else 0.9f
                 view.scaleX = if (focused) 1.025f else 1f
                 view.scaleY = if (focused) 1.025f else 1f
@@ -660,8 +681,7 @@ class MainActivity : Activity() {
     private fun effects(): LauncherEffects = if (currentPreset == PerformancePreset.CUSTOM) customProfile().effects() else LauncherEffects.forPreset(currentPreset)
 
     private fun animateAppFocus(view: View, focused: Boolean) {
-        // Glass is a focus treatment for controls and app tiles, never for the wallpaper.
-        view.background = if (focused) glassFocusBackground() else focusTileBackground()
+        applyGlassFocus(view, focused)
         if (!effects().appTransitions) {
             view.animate().cancel()
             view.alpha = if (focused) 1f else 0.88f
@@ -684,20 +704,33 @@ class MainActivity : Activity() {
         view.elevation = if (focused) dp(12).toFloat() else 0f
     }
 
+    private fun applyGlassFocus(view: View, focused: Boolean) {
+        view.background = if (focused) glassFocusBackground() else focusTileBackground()
+        view.elevation = if (focused && (currentPreset != PerformancePreset.CUSTOM || customProfile().shadows)) dp(12).toFloat() else 0f
+    }
+
     private fun glassFocusBackground(): android.graphics.drawable.Drawable {
-        val strength = if (currentPreset == PerformancePreset.CUSTOM) customProfile().glassOpacity
-            else effects().glassOpacity
-        val fillAlpha = (24 + strength * 150 / 100).coerceIn(24, 174)
-        val strokeAlpha = (90 + strength * 150 / 100).coerceIn(90, 240)
-        return android.graphics.drawable.GradientDrawable(
-            android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-            intArrayOf(
-                (fillAlpha shl 24) or 0x00FFFFFF,
-                ((fillAlpha * 3 / 4) shl 24) or 0x00DDEBFA
-            )
-        ).apply {
+        val profile = customProfile()
+        val strength = if (currentPreset == PerformancePreset.CUSTOM) profile.glassOpacity else effects().glassOpacity
+        val style = if (currentPreset == PerformancePreset.CUSTOM) profile.glassStyle else GlassStyle.FROSTED
+        val fillAlpha = when (style) {
+            GlassStyle.CLEAR -> 12 + strength * 75 / 100
+            GlassStyle.FROSTED -> 30 + strength * 125 / 100
+            GlassStyle.CRYSTAL -> 18 + strength * 95 / 100
+        }.coerceIn(12, 155)
+        val strokeAlpha = when (style) {
+            GlassStyle.CLEAR -> 150 + strength / 3
+            GlassStyle.FROSTED -> 100 + strength * 3 / 5
+            GlassStyle.CRYSTAL -> 185 + strength / 5
+        }.coerceIn(90, 245)
+        val colors = when (style) {
+            GlassStyle.CLEAR -> intArrayOf((fillAlpha shl 24) or 0x00FFFFFF, ((fillAlpha / 2) shl 24) or 0x00DDEBFA)
+            GlassStyle.FROSTED -> intArrayOf((fillAlpha shl 24) or 0x00EAF4FF, ((fillAlpha * 3 / 4) shl 24) or 0x00AFC5D9)
+            GlassStyle.CRYSTAL -> intArrayOf((fillAlpha shl 24) or 0x00FFFFFF, ((fillAlpha / 3) shl 24) or 0x00C7E7FF)
+        }
+        return android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR, colors).apply {
             cornerRadius = dp(14).toFloat()
-            setStroke(dp(2), (strokeAlpha shl 24) or 0x00E8F4FF)
+            setStroke(dp(if (style == GlassStyle.CRYSTAL) 2 else 1), (strokeAlpha shl 24) or 0x00F2FAFF)
         }
     }
 
