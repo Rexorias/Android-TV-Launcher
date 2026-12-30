@@ -220,10 +220,8 @@ class MainActivity : Activity() {
         wallpaperLibrary.loadBitmap(url) { bitmap ->
             runOnUiThread {
                 if (bitmap != null) wallpaperHero?.setPoster(bitmap)
-                wallpaperLibrary.selectedVideoUrl()?.let { videoUrl ->
-                    wallpaperHero?.setAnimatedSource(android.net.Uri.parse(videoUrl))
-                    applyWallpaperProfile()
-                }
+                val videoUrl = profilePrefs.getString("local_video_uri", null) ?: wallpaperLibrary.selectedVideoUrl()
+                videoUrl?.let { wallpaperHero?.setAnimatedSource(android.net.Uri.parse(it)); applyWallpaperProfile() }
             }
         }
     }
@@ -418,7 +416,7 @@ class MainActivity : Activity() {
     )
 
     private fun applyWallpaperProfile() {
-        val source = wallpaperLibrary.selectedVideoUrl()
+        val source = profilePrefs.getString("local_video_uri", null) ?: wallpaperLibrary.selectedVideoUrl()
         val allowed = when (currentPreset) {
             PerformancePreset.MINI, PerformancePreset.MEDIUM -> false
             PerformancePreset.MAX -> deviceCapabilities.allowAnimatedWallpaper(PerformancePreset.MAX, source)
@@ -439,6 +437,7 @@ class MainActivity : Activity() {
         if (requestCode == animationPickerRequest && resultCode == RESULT_OK) {
             val uri = data?.data ?: return
             try { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Exception) { }
+            profilePrefs.edit().putString("local_video_uri", uri.toString()).apply()
             wallpaperHero?.setAnimatedSource(uri)
             applyWallpaperProfile()
             Toast.makeText(this, "Animierter Hintergrund ausgewählt", Toast.LENGTH_SHORT).show()
