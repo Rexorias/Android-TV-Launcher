@@ -211,9 +211,12 @@ class MainActivity : Activity() {
             setTextColor(0xFFE8EDF3.toInt())
             setPadding(dp(24), dp(24), dp(24), dp(24))
         }
+        val galleryContent = ScrollView(this).apply {
+            addView(progress)
+        }
         val dialog = AlertDialog.Builder(this)
             .setTitle("Hintergrundbilder")
-            .setView(progress)
+            .setView(galleryContent)
             .setNegativeButton("Schließen", null)
             .create()
         dialog.show()
@@ -280,11 +283,9 @@ class MainActivity : Activity() {
                             runOnUiThread { if (bitmap != null) preview.setImageBitmap(bitmap) }
                         }
                     }
-                    val scroll = ScrollView(this).apply {
-                        isVerticalScrollBarEnabled = true
-                        addView(list)
-                    }
-                    dialog.setView(scroll)
+                    galleryContent.removeAllViews()
+                    galleryContent.isVerticalScrollBarEnabled = true
+                    galleryContent.addView(list)
                 }.onFailure { error ->
                     progress.text = "Die Bildbibliothek konnte nicht geladen werden. Bitte Netzwerkverbindung prüfen.\n\n${error.localizedMessage ?: "Unbekannter Fehler"}"
                 }
