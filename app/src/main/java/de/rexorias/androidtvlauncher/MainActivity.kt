@@ -84,7 +84,7 @@ class MainActivity : Activity() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (event.action == KeyEvent.ACTION_DOWN && event.keyCode == KeyEvent.KEYCODE_MENU) {
+        if (event.action == KeyEvent.ACTION_DOWN && (event.keyCode == KeyEvent.KEYCODE_MENU || event.keyCode == KeyEvent.KEYCODE_SETTINGS)) {
             if (controlCenterOpen) closeControlCenter() else openControlCenter()
             return true
         }
@@ -99,6 +99,31 @@ class MainActivity : Activity() {
             setBackgroundColor(0xFF10151D.toInt())
             isFocusable = true
         }
+        val topBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.END or Gravity.CENTER_VERTICAL
+            setPadding(0, dp(12), 0, dp(4))
+        }
+        val controlButton = TextView(this).apply {
+            text = "☷  Kontrollzentrum"
+            textSize = 14f
+            gravity = Gravity.CENTER
+            setTextColor(0xFFF4F7FA.toInt())
+            background = focusTileBackground()
+            setPadding(dp(18), dp(10), dp(18), dp(10))
+            isFocusable = true
+            isFocusableInTouchMode = true
+            isClickable = true
+            contentDescription = "Kontrollzentrum öffnen"
+            setOnFocusChangeListener { view, focused -> applyGlassFocus(view, focused) }
+            setOnClickListener { openControlCenter() }
+        }
+        topBar.addView(controlButton, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT, dp(48)
+        ))
+        content.addView(topBar, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(58)
+        ))
         val hero = FrameLayout(this).apply {
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(0xFF263747.toInt())
@@ -192,21 +217,6 @@ class MainActivity : Activity() {
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
         ))
 
-        val controlButton = TextView(this).apply {
-            text = "☷"
-            textSize = 26f
-            gravity = Gravity.CENTER
-            setTextColor(0xFFF4F7FA.toInt())
-            background = focusTileBackground()
-            isFocusable = true
-            contentDescription = "Kontrollzentrum öffnen"
-            setOnClickListener { openControlCenter() }
-        }
-        root.addView(controlButton, FrameLayout.LayoutParams(dp(58), dp(52), Gravity.TOP or Gravity.END).apply {
-            topMargin = dp(24)
-            marginEnd = dp(28)
-        })
-
         controlPanel = buildControlCenter()
         controlScroll = ScrollView(this).apply {
             isFillViewport = true
@@ -225,6 +235,7 @@ class MainActivity : Activity() {
         loadSelectedWallpaper()
         applyWallpaperProfile()
         renderContinueWatching()
+        controlButton.requestFocus()
     }
 
 
