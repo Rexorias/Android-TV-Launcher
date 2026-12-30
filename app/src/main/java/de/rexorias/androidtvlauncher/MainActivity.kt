@@ -340,15 +340,61 @@ class MainActivity : Activity() {
 
     private fun addWallpaperPerformanceSection(panel: LinearLayout) {
         panel.addView(TextView(this).apply { text = "Wallpaper & Leistung"; textSize = 19f; setTextColor(0xFFF4F7FA.toInt()); setPadding(0, dp(14), 0, dp(8)) })
-        val status = TextView(this).apply { textSize = 13f; setTextColor(0xFFB7C4D0.toInt()) }
-        fun refresh() { status.text = "Aktives Profil: " + currentPreset.name }
-        refresh(); panel.addView(status)
+        val status = TextView(this).apply { textSize = 12f; setTextColor(0xFFB7C4D0.toInt()) }
+        fun refresh() {
+            val c = deviceCapabilities
+            status.text = "Aktives Profil: ${currentPreset.name} · RAM-Klasse ${c.memoryClassMb} MB · AVC ${if (c.supportsAvc) "ja" else "nein"} · VP9 ${if (c.supportsVp9) "ja" else "nein"}"
+        }
+        refresh()
+        panel.addView(status)
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         listOf(PerformancePreset.MINI to "Mini", PerformancePreset.MEDIUM to "Medium", PerformancePreset.MAX to "Max", PerformancePreset.CUSTOM to "Custom").forEach { (preset, label) ->
-            val button = TextView(this).apply { text = label; gravity = Gravity.CENTER; setTextColor(0xFFF4F7FA.toInt()); background = focusTileBackground(); isFocusable = true; setOnClickListener { currentPreset = preset; profilePrefs.edit().putString("preset", preset.name).apply(); applyWallpaperProfile(); refresh(); Toast.makeText(this@MainActivity, "Profil $label aktiviert", Toast.LENGTH_SHORT).show() } }
+            val button = TextView(this).apply {
+                text = label; gravity = Gravity.CENTER; setTextColor(0xFFF4F7FA.toInt()); background = focusTileBackground(); isFocusable = true
+                setOnClickListener {
+                    currentPreset = preset
+                    profilePrefs.edit().putString("preset", preset.name).apply()
+                    applyWallpaperProfile(); refresh()
+                    Toast.makeText(this@MainActivity, "Profil $label aktiviert", Toast.LENGTH_SHORT).show()
+                }
+            }
             row.addView(button, LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginEnd = dp(5) })
         }
         panel.addView(row)
+        panel.addView(TextView(this).apply { text = "Custom-Einstellungen"; textSize = 15f; setTextColor(0xFFE8EDF3.toInt()); setPadding(0, dp(12), 0, dp(6)) })
+        val opacityLabel = TextView(this).apply { setTextColor(0xFFB7C4D0.toInt()); textSize = 12f }
+        val opacity = android.widget.SeekBar(this).apply {
+            max = 100
+            progress = customProfile().glassOpacity
+            setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar: android.widget.SeekBar?, value: Int, fromUser: Boolean) {
+                    opacityLabel.text = "Glas-Deckkraft: $value Prozent"
+                    if (fromUser) profilePrefs.edit().putInt("custom_glass_opacity", value).putString("preset", PerformancePreset.CUSTOM.name).apply().also { currentPreset = PerformancePreset.CUSTOM }
+                }
+                override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) {}
+                override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) { applyWallpaperProfile() }
+            })
+        }
+        opacityLabel.text = "Glas-Deckkraft: ${opacity.progress} Prozent"
+        panel.addView(opacityLabel); panel.addView(opacity, LinearLayout.LayoutParams(-1, dp(38)))
+        fun addCustomToggle(label: String, key: String, default: Boolean, after: (() -> Unit)? = null) {
+            val toggle = android.widget.Switch(this).apply {
+                text = label
+                setTextColor(0xFFE8EDF3.toInt())
+                isChecked = profilePrefs.getBoolean(key, default)
+                setOnCheckedChangeListener { _, checked ->
+                    profilePrefs.edit().putBoolean(key, checked).putString("preset", PerformancePreset.CUSTOM.name).apply()
+                    currentPreset = PerformancePreset.CUSTOM
+                    applyWallpaperProfile()
+                    after?.invoke()
+                }
+            }
+            panel.addView(toggle, LinearLayout.LayoutParams(-1, dp(44)))
+        }
+        addCustomToggle("App-Fokusanimationen", "custom_app_transitions", true)
+        addCustomToggle("Kontrollzentrum-Animation", "custom_control_animation", true)
+        addCustomToggle("Schatten", "custom_shadows", false)
+        addCustomToggle("Animierter Hintergrund", "custom_animated_wallpaper", false)
         val choose = TextView(this).apply { text = "Animierten Hintergrund auswählen"; gravity = Gravity.CENTER; setTextColor(0xFFF4F7FA.toInt()); background = focusTileBackground(); isFocusable = true; setPadding(dp(8), dp(10), dp(8), dp(10)); setOnClickListener { openAnimationPicker() } }
         panel.addView(choose, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(8) })
     }
