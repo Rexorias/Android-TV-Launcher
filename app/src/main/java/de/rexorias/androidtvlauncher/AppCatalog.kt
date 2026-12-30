@@ -23,9 +23,12 @@ class AppCatalog(private val context: Context) {
             .mapNotNull { info: ResolveInfo ->
                 val activity = info.activityInfo ?: return@mapNotNull null
                 val banner = try {
-                    info.loadBanner(pm)
-                        ?: activity.loadBanner(pm)
-                        ?: activity.applicationInfo.loadBanner(pm)
+                    val bannerId = when {
+                        activity.banner != 0 -> activity.banner
+                        activity.applicationInfo.banner != 0 -> activity.applicationInfo.banner
+                        else -> 0
+                    }
+                    if (bannerId != 0) pm.getDrawable(activity.packageName, bannerId, activity.applicationInfo) else null
                 } catch (_: Exception) {
                     null
                 }
