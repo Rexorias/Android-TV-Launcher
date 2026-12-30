@@ -38,10 +38,6 @@ This document separates code that is present from behavior that still needs a re
 - Production-grade caching, cache eviction and offline behavior.
 - Explicit device-specific playback diagnostics and user-visible fallback explanation.
 - Automated and manual acceptance-test suite for Sony, TCL and Philips devices.
-- Seasonal wallpaper collections and optional calendar/time automation.
-- Production-grade caching, cache eviction and offline behavior.
-- Explicit device-specific playback diagnostics and user-visible fallback explanation.
-- Automated and manual acceptance-test suite for Sony, TCL and Philips devices.
 
 ## Phone photo import: first implementation
 
