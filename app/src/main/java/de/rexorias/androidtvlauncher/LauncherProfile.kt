@@ -28,7 +28,8 @@ data class CustomProfile(
     val appTransitions: Boolean = true,
     val controlCenterAnimation: Boolean = true,
     val animatedWallpaper: Boolean = false,
-    val shadows: Boolean = false
+    val shadows: Boolean = false,
+    val glassStyle: GlassStyle = GlassStyle.FROSTED
 ) {
     fun effects() = LauncherEffects(glassOpacity, false, appTransitions, controlCenterAnimation, shadows, animatedWallpaper)
 }
