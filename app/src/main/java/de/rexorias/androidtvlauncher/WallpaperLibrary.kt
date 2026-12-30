@@ -7,6 +7,8 @@ import android.net.Uri
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.io.File
+import java.io.FileOutputStream
 import java.util.concurrent.Executors
 
 data class WallpaperSource(val id: String, val name: String, val description: String)
@@ -24,6 +26,7 @@ data class Wallpaper(
 )
 
 class WallpaperLibrary(context: Context) {
+    private val appContext = context.applicationContext
     private val preferences = context.getSharedPreferences("launcher_wallpaper", Context.MODE_PRIVATE)
     private val executor = Executors.newFixedThreadPool(3)
 
@@ -159,6 +162,59 @@ class WallpaperLibrary(context: Context) {
         return wallpapers
     }
 
+    /**
+     * Downloads an approved catalog loop into app-private storage.
+     * Files are capped at 15 MiB and atomically renamed after a complete transfer.
+     */
+    fun loadAnimation(url: String, onResult: (Uri?) -> Unit) {
+        executor.execute {
+            var result: Uri? = null
+            try {
+                require(url.startsWith("https://raw.githubusercontent.com/notgamermx/wallpaper/")) {
+                    "Nicht freigegebene Animationsquelle"
+                }
+                val name = Uri.parse(url).lastPathSegment ?: throw IllegalArgumentException("Ungültiger Dateiname")
+                require(name.matches(Regex("[a-z0-9-]+\\.webm"))) { "Ungültiges Animationsformat" }
+                val directory = File(contextFilesDir(), "wallpapers").apply { mkdirs() }
+                val target = File(directory, name)
+                if (!target.exists()) {
+                    val connection = openConnection(url)
+                    try {
+                        val length = connection.contentLengthLong
+                        require(length in 1..MAX_ANIMATION_BYTES) { "Animation ist zu groß oder leer" }
+                        val temporary = File(directory, "$name.part")
+                        connection.inputStream.use { input ->
+                            FileOutputStream(temporary).use { output ->
+                                val buffer = ByteArray(16 * 1024)
+                                var total = 0L
+                                while (true) {
+                                    val count = input.read(buffer)
+                                    if (count < 0) break
+                                    total += count
+                                    require(total <= MAX_ANIMATION_BYTES) { "Animation überschreitet 15 MiB" }
+                                    output.write(buffer, 0, count)
+                                }
+                            }
+                        }
+                        require(temporary.length() > 0L) { "Leere Animationsdatei" }
+                        if (!temporary.renameTo(target)) {
+                            temporary.delete()
+                            throw IllegalStateException("Animation konnte nicht gespeichert werden")
+                        }
+                    } finally {
+                        connection.disconnect()
+                    }
+                }
+                result = Uri.fromFile(target)
+            } catch (_: Exception) {
+                result = null
+            }
+            onResult(result)
+        }
+    }
+
+    private fun contextFilesDir(): File = appContext.filesDir
+
     fun loadBitmap(url: String, maxWidth: Int = 1920, onResult: (Bitmap?) -> Unit) {
         executor.execute {
             val bitmap = try {
@@ -199,6 +255,7 @@ class WallpaperLibrary(context: Context) {
             .replace("&amp;", "&").replace(Regex("\\s+"), " ").trim()
 
     companion object {
+        private const val MAX_ANIMATION_BYTES = 15L * 1024L * 1024L
         private const val KEY_SELECTED_URL = "selected_url"
         private const val KEY_SELECTED_TITLE = "selected_title"
         private const val KEY_SELECTED_ARTIST = "selected_artist"
