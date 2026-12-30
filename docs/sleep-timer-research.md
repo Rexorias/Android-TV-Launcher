@@ -52,4 +52,11 @@ The reviewed repositories do not demonstrate a universal API for reading the tel
 
 ## Current status
 
-The repository's current Sleep Timer UI is only a prototype. This document records research and a safer architecture; it does not claim that a working countdown or TV standby action has shipped.
+The repository now contains an initial launcher timer implementation:
+
+- `app/src/main/java/de/rexorias/androidtvlauncher/SleepTimer.kt` stores an absolute deadline and schedules an AlarmManager broadcast.
+- `MainActivity.kt` exposes 1- and 2-minute test presets plus 15, 30, 45, 60, 90, 120, 150, 180, 210, and 220-minute presets. It displays a live countdown and offers cancellation.
+- `AndroidManifest.xml` registers the non-exported expiry receiver.
+- The receiver records expiry but deliberately does not attempt to power off the TV.
+
+This is an initial implementation, not yet a verified release. The custom-duration input is not implemented yet. Reboot restoration is not implemented yet. The countdown and alarm behavior still need an Android build and on-device testing. No Sony standby or native TV timer integration is claimed.
