@@ -47,7 +47,7 @@ class MainActivity : Activity() {
             contentDescription = "Wallpaper"
         })
 
-        catalog.loadApps().chunked(5).forEach { rowApps ->
+        catalog.loadApps().chunked(4).forEach { rowApps ->
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
@@ -55,12 +55,12 @@ class MainActivity : Activity() {
             }
             rowApps.forEach { app ->
                 val tile = ImageView(this).apply {
-                    setImageDrawable(app.icon)
+                    setImageDrawable(app.banner ?: app.icon)
                     scaleType = ImageView.ScaleType.FIT_CENTER
                     contentDescription = app.title
                     isFocusable = true
                     background = focusTileBackground()
-                    setPadding(dp(18), dp(12), dp(18), dp(12))
+                    setPadding(dp(10), dp(10), dp(10), dp(10))
                     setOnClickListener {
                         if (!catalog.launch(app)) Toast.makeText(
                             this@MainActivity, "App konnte nicht gestartet werden", Toast.LENGTH_SHORT
@@ -72,7 +72,7 @@ class MainActivity : Activity() {
                         view.scaleY = if (focused) 1.06f else 1f
                     }
                 }
-                row.addView(tile, LinearLayout.LayoutParams(0, dp(88), 1f).apply {
+                row.addView(tile, LinearLayout.LayoutParams(dp(224), dp(126)).apply {
                     marginEnd = dp(12)
                 })
             }
