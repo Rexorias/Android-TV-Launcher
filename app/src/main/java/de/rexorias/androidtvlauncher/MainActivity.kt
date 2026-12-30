@@ -179,13 +179,25 @@ class MainActivity : Activity() {
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                 intArrayOf(0x00000000, 0xB8101722.toInt(), 0xE6101722.toInt())
             )
-        }, FrameLayout.LayoutParams(-1, dp(105), Gravity.BOTTOM))
+        }, FrameLayout.LayoutParams(-1, dp(230), Gravity.BOTTOM))
         content.addView(hero, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, dp(230)
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(460)
         ).apply {
             topMargin = dp(18)
             bottomMargin = dp(4)
         })
+
+        val heroAppRows = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(8), dp(8), dp(8), dp(12))
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(0x00000000, 0x40101722, 0xD9101722.toInt())
+            )
+        }
+        hero.addView(heroAppRows, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM
+        ))
 
         val hiddenPackages = profilePrefs.getStringSet("hidden_apps", emptySet()).orEmpty()
         val savedOrder = profilePrefs.getString("app_order", "").orEmpty().split("|").filter { it.isNotBlank() }
@@ -194,7 +206,7 @@ class MainActivity : Activity() {
             .sortedWith(compareBy<LauncherApp> { appOrder[it.packageName] ?: Int.MAX_VALUE }.thenBy { it.title.lowercase() })
         val appColumns = profilePrefs.getInt("app_columns", 4).coerceIn(4, 5)
         val appRows = visibleApps.chunked(appColumns)
-        appRows.forEach { rowApps ->
+        appRows.forEachIndexed { rowIndex, rowApps ->
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
@@ -227,7 +239,11 @@ class MainActivity : Activity() {
             repeat(appColumns - rowApps.size) {
                 row.addView(View(this), LinearLayout.LayoutParams(0, dp(1), 1f))
             }
-            content.addView(row)
+            if (rowIndex < 2) {
+                heroAppRows.addView(row)
+            } else {
+                content.addView(row)
+            }
         }
 
         continueSection = LinearLayout(this).apply {
