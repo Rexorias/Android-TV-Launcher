@@ -150,28 +150,13 @@ class MainActivity : Activity() {
         hero.addView(wallpaperHero, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
         ))
-        val wallpaperButton = TextView(this).apply {
-            text = "Hintergrundbilder"
-            textSize = 14f
-            gravity = Gravity.CENTER
-            setTextColor(0xFFFFFFFF.toInt())
-            setPadding(dp(16), dp(10), dp(16), dp(10))
-            background = android.graphics.drawable.GradientDrawable().apply {
-                cornerRadius = dp(12).toFloat()
-                setColor(0xCC17212B.toInt())
-                setStroke(dp(1), 0x668FA6BA)
-            }
-            isFocusable = true
-            isClickable = true
-            contentDescription = "Hintergrundbild-Bibliothek öffnen"
-            setOnClickListener { chooseWallpaperSource() }
-        }
-        hero.addView(wallpaperButton, FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.WRAP_CONTENT, dp(46), Gravity.BOTTOM or Gravity.END
-        ).apply {
-            marginEnd = dp(18)
-            bottomMargin = dp(16)
-        })
+        hero.addView(View(this).apply {
+            isClickable = false
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(0x00000000, 0xB8101722.toInt(), 0xE6101722.toInt())
+            )
+        }, FrameLayout.LayoutParams(-1, dp(105), Gravity.BOTTOM))
         content.addView(hero, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, dp(230)
         ).apply {
@@ -179,8 +164,13 @@ class MainActivity : Activity() {
             bottomMargin = dp(4)
         })
 
+        val hiddenPackages = profilePrefs.getStringSet("hidden_apps", emptySet()).orEmpty()
+        val savedOrder = profilePrefs.getString("app_order", "").orEmpty().split("|").filter { it.isNotBlank() }
+        val appOrder = savedOrder.withIndex().associate { it.value to it.index }
+        val visibleApps = catalog.loadApps().filterNot { it.packageName in hiddenPackages }
+            .sortedWith(compareBy<LauncherApp> { appOrder[it.packageName] ?: Int.MAX_VALUE }.thenBy { it.title.lowercase() })
         val appColumns = profilePrefs.getInt("app_columns", 4).coerceIn(4, 5)
-        val appRows = catalog.loadApps().chunked(appColumns)
+        val appRows = visibleApps.chunked(appColumns)
         appRows.forEach { rowApps ->
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -202,6 +192,10 @@ class MainActivity : Activity() {
                         ).show()
                     }
                     setOnFocusChangeListener { view, focused -> animateAppFocus(view, focused) }
+                    setOnLongClickListener {
+                        showAppOptions(app, visibleApps)
+                        true
+                    }
                 }
                 row.addView(tile, LinearLayout.LayoutParams(0, dp(94), 1f).apply {
                     marginEnd = dp(12)
@@ -595,6 +589,8 @@ class MainActivity : Activity() {
         addControlAction(panel, "WLAN & Netzwerk", "Verbindung und Netzwerke verwalten", Settings.ACTION_WIFI_SETTINGS)
         addControlAction(panel, "Bild & Anzeige", "Bildmodus und Anzeigeeinstellungen", Settings.ACTION_DISPLAY_SETTINGS)
         addControlAction(panel, "Ton", "Audioausgabe und Toneinstellungen", Settings.ACTION_SOUND_SETTINGS)
+        addControlAction(panel, "Hintergrundbild", "Bildbibliothek und eigenes Foto auswählen", "launcher.wallpaper")
+        addHiddenAppsSection(panel)
         addAppGridSection(panel)
         addSleepTimerSection(panel)
         addWallpaperPerformanceSection(panel)
@@ -768,12 +764,99 @@ class MainActivity : Activity() {
     }
 
     private fun openSystemSettings(action: String) {
+        if (action == "launcher.wallpaper") {
+            chooseWallpaperSource()
+            closeControlCenter()
+            return
+        }
         try {
             startActivity(Intent(action))
             closeControlCenter()
         } catch (_: Exception) {
             Toast.makeText(this, "Diese Einstellung wird vom Gerät nicht angeboten", Toast.LENGTH_SHORT).show()
         }
+    }
+
+    private fun showAppOptions(app: LauncherApp, allApps: List<LauncherApp>) {
+        val options = arrayOf("App ausblenden", "Nach oben verschieben", "Nach unten verschieben", "App deinstallieren")
+        AlertDialog.Builder(this)
+            .setTitle(app.title)
+            .setItems(options) { _, choice ->
+                val hidden = profilePrefs.getStringSet("hidden_apps", emptySet()).orEmpty().toMutableSet()
+                when (choice) {
+                    0 -> {
+                        hidden.add(app.packageName)
+                        profilePrefs.edit().putStringSet("hidden_apps", hidden).apply()
+                        Toast.makeText(this, "${app.title} ausgeblendet", Toast.LENGTH_SHORT).show()
+                        renderHome()
+                    }
+                    1, 2 -> {
+                        val order = allApps.map { it.packageName }.toMutableList()
+                        val index = order.indexOf(app.packageName)
+                        val target = if (choice == 1) index - 1 else index + 1
+                        if (index >= 0 && target in order.indices) {
+                            val temp = order[index]; order[index] = order[target]; order[target] = temp
+                            profilePrefs.edit().putString("app_order", order.joinToString("|")).apply()
+                            renderHome()
+                        }
+                    }
+                    3 -> {
+                        try {
+                            startActivity(Intent(Intent.ACTION_DELETE, Uri.parse("package:${app.packageName}")))
+                        } catch (_: Exception) {
+                            Toast.makeText(this, "Deinstallation kann nicht geöffnet werden", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                }
+            }
+            .setNegativeButton("Abbrechen", null)
+            .show()
+    }
+
+    private fun addHiddenAppsSection(panel: LinearLayout) {
+        val hidden = profilePrefs.getStringSet("hidden_apps", emptySet()).orEmpty().toList()
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        row.addView(TextView(this).apply {
+            text = "Ausgeblendete Apps"
+            textSize = 18f
+            setTextColor(0xFFF4F7FA.toInt())
+        }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        val manage = TextView(this).apply {
+            text = if (hidden.isEmpty()) "Keine" else "Verwalten (${hidden.size})"
+            textSize = 13f
+            gravity = Gravity.CENTER
+            setTextColor(0xFFF4F7FA.toInt())
+            background = focusTileBackground()
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            isFocusable = true
+            isClickable = true
+            setOnFocusChangeListener { view, focused -> applyGlassFocus(view, focused) }
+            setOnClickListener {
+                if (hidden.isEmpty()) {
+                    Toast.makeText(this@MainActivity, "Keine ausgeblendeten Apps", Toast.LENGTH_SHORT).show()
+                } else {
+                    val pm = packageManager
+                    val labels = hidden.map { pkg ->
+                        runCatching { pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString() }.getOrDefault(pkg)
+                    }.toTypedArray()
+                    AlertDialog.Builder(this@MainActivity)
+                        .setTitle("Apps wieder einblenden")
+                        .setItems(labels) { _, index ->
+                            val updated = hidden.toMutableSet().apply { remove(hidden[index]) }
+                            profilePrefs.edit().putStringSet("hidden_apps", updated).apply()
+                            renderHome()
+                            Toast.makeText(this@MainActivity, "${labels[index]} wieder eingeblendet", Toast.LENGTH_SHORT).show()
+                        }
+                        .setNegativeButton("Schließen", null)
+                        .show()
+                }
+            }
+        }
+        row.addView(manage)
+        panel.addView(row)
     }
 
     private fun openControlCenter() {
@@ -926,6 +1009,9 @@ class MainActivity : Activity() {
                     val poster = ImageView(this).apply {
                         scaleType = ImageView.ScaleType.CENTER_CROP
                         setBackgroundColor(0xFF263747.toInt())
+                        setImageDrawable(runCatching {
+                            packageManager.getApplicationIcon(item.sourcePackage)
+                        }.getOrNull())
                         contentDescription = "${item.title} Titelbild"
                     }
                     card.addView(poster, FrameLayout.LayoutParams(
