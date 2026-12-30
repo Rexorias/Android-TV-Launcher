@@ -1,6 +1,7 @@
 package de.rexorias.androidtvlauncher
 
 enum class PerformancePreset { MINI, MEDIUM, MAX, CUSTOM }
+enum class GlassStyle { CLEAR, FROSTED, CRYSTAL }
 
 data class LauncherEffects(
     val glassOpacity: Int,
