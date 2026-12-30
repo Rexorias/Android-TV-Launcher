@@ -88,3 +88,17 @@ The wallpaper library should support optional themed collections in addition to 
 Seasonal collections are opt-in and selectable manually. A future automatic mode may suggest or switch collections based on calendar date and local time, but must always allow the user to disable automation and choose a fixed wallpaper. Time-of-day scenes (for example sunrise, daylight, sunset and night) should use the device's local time zone and a user-configurable schedule; do not infer weather or exact sunrise/sunset unless a reliable source is available.
 
 Keep motion calm and low-contrast so app tiles and text remain legible. Each theme should offer a static fallback and a reduced-motion option. Animated assets follow the animation size, duration, frame-rate and lifecycle limits above. Seasonal content must be licensed or original, with source and license metadata stored for community assets.
+
+
+## Performance profiles and animated wallpaper policy
+
+Animated wallpapers are optional and must never be required for the launcher to function.
+
+- **Mini:** static wallpapers only. Disable animated playback, blur effects and expensive transitions. Use cached still derivatives.
+- **Medium:** static by default. If enabled by the user and the device passes capability checks, allow only low-resolution, low-frame-rate, short, low-motion loops. Pause immediately when the launcher is not visible.
+- **Max:** allow animated GIF/WebP and supported video loops (WebM/MP4) within validated device limits. Keep one animation active, decode off the UI thread, cache a poster frame and stop/release playback when backgrounded.
+- **Custom:** expose separate controls for animation on/off, resolution/quality cap, frame-rate cap, blur, and motion. Always provide a static fallback.
+
+Device capability checks and runtime monitoring take precedence over the selected profile. If decoding fails, frame timing becomes unstable, memory pressure is detected, or the TV reports low resources, automatically fall back to the cached static poster and explain the fallback in settings. Do not assume that a profile label alone guarantees that every device can play a given animation smoothly.
+
+Initial implementation should prefer video playback for longer/high-quality scenes and GIF/animated WebP only for short, small loops. Use a lightweight player surface, one decoder at a time, and no playback when the launcher is not foreground-visible. Exact codec/container support must be verified on each target TV model and firmware.
