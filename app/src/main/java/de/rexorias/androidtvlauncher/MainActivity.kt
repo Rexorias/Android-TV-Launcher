@@ -2,11 +2,15 @@ package de.rexorias.androidtvlauncher
 
 import android.Manifest
 import android.app.Activity
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.View
+import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -18,7 +22,10 @@ class MainActivity : Activity() {
     private val catalog by lazy { AppCatalog(this) }
     private val watchNext by lazy { WatchNextRepository(this) }
     private lateinit var continueSection: LinearLayout
+    private lateinit var controlPanel: LinearLayout
+    private lateinit var controlScrim: View
     private val permissionRequest = 4102
+    private var controlCenterOpen = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -32,14 +39,27 @@ class MainActivity : Activity() {
         if (::continueSection.isInitialized && hasWatchNextPermission()) renderContinueWatching()
     }
 
+    override fun onBackPressed() {
+        if (controlCenterOpen) closeControlCenter() else super.onBackPressed()
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_DOWN && event.keyCode == KeyEvent.KEYCODE_MENU) {
+            if (controlCenterOpen) closeControlCenter() else openControlCenter()
+            return true
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
     private fun renderHome() {
-        val root = LinearLayout(this).apply {
+        val root = FrameLayout(this)
+        val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(36), 0, dp(36), dp(24))
             setBackgroundColor(0xFF10151D.toInt())
             isFocusable = true
         }
-        root.addView(View(this).apply {
+        content.addView(View(this).apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(210)
             )
@@ -76,19 +96,162 @@ class MainActivity : Activity() {
                     marginEnd = dp(12)
                 })
             }
-            root.addView(row)
+            content.addView(row)
         }
 
         continueSection = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             visibility = View.GONE
         }
-        root.addView(continueSection)
-        setContentView(ScrollView(this).apply {
+        content.addView(continueSection)
+        root.addView(ScrollView(this).apply {
             isVerticalScrollBarEnabled = false
-            addView(root)
+            addView(content)
         })
+
+        controlScrim = View(this).apply {
+            setBackgroundColor(0x99000000.toInt())
+            visibility = View.GONE
+            setOnClickListener { closeControlCenter() }
+        }
+        root.addView(controlScrim, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+        ))
+
+        val controlButton = TextView(this).apply {
+            text = "☷"
+            textSize = 26f
+            gravity = Gravity.CENTER
+            setTextColor(0xFFF4F7FA.toInt())
+            background = focusTileBackground()
+            isFocusable = true
+            contentDescription = "Kontrollzentrum öffnen"
+            setOnClickListener { openControlCenter() }
+        }
+        root.addView(controlButton, FrameLayout.LayoutParams(dp(58), dp(52), Gravity.TOP or Gravity.END).apply {
+            topMargin = dp(24)
+            marginEnd = dp(28)
+        })
+
+        controlPanel = buildControlCenter()
+        controlPanel.visibility = View.GONE
+        root.addView(controlPanel, FrameLayout.LayoutParams(dp(390), FrameLayout.LayoutParams.MATCH_PARENT, Gravity.END).apply {
+            topMargin = dp(16)
+            bottomMargin = dp(16)
+            marginEnd = dp(16)
+        })
+
+        setContentView(root)
         renderContinueWatching()
+    }
+
+    private fun buildControlCenter(): LinearLayout {
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(24), dp(24), dp(24), dp(24))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                cornerRadius = dp(24).toFloat()
+                setColor(0xF21B2633.toInt())
+                setStroke(dp(1), 0x557F9AAF)
+            }
+            elevation = dp(18).toFloat()
+        }
+        panel.addView(TextView(this).apply {
+            text = "Kontrollzentrum"
+            textSize = 25f
+            setTextColor(0xFFF4F7FA.toInt())
+        })
+        panel.addView(TextView(this).apply {
+            text = "Schnellzugriff auf die Geräteeinstellungen"
+            textSize = 13f
+            setTextColor(0xFF9EACBA.toInt())
+            setPadding(0, dp(6), 0, dp(18))
+        })
+        addControlAction(panel, "WLAN & Netzwerk", "Verbindung und Netzwerke verwalten", Settings.ACTION_WIFI_SETTINGS)
+        addControlAction(panel, "Bild & Anzeige", "Bildmodus und Anzeigeeinstellungen", Settings.ACTION_DISPLAY_SETTINGS)
+        addControlAction(panel, "Ton", "Audioausgabe und Toneinstellungen", Settings.ACTION_SOUND_SETTINGS)
+        if (Build.VERSION.SDK_INT >= 23) {
+            addControlAction(panel, "Ruhemodus", "Nicht-stören-Einstellungen öffnen", Settings.ACTION_ZEN_MODE_SETTINGS)
+        }
+        addControlAction(panel, "Alle Einstellungen", "Systemeinstellungen des Fernsehers öffnen", Settings.ACTION_SETTINGS)
+        panel.addView(TextView(this).apply {
+            text = "Direkte Schalter für WLAN, Lautstärke und Standby hängen vom TV-Hersteller und dessen Freigaben ab."
+            textSize = 12f
+            setTextColor(0xFF9EACBA.toInt())
+            setPadding(0, dp(18), 0, 0)
+        })
+        val close = TextView(this).apply {
+            text = "Schließen"
+            textSize = 15f
+            gravity = Gravity.CENTER
+            setTextColor(0xFFF4F7FA.toInt())
+            background = focusTileBackground()
+            isFocusable = true
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+            setOnClickListener { closeControlCenter() }
+        }
+        panel.addView(close, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(48)).apply {
+            topMargin = dp(20)
+        })
+        return panel
+    }
+
+    private fun addControlAction(panel: LinearLayout, title: String, detail: String, action: String) {
+        val item = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(16), dp(10), dp(16), dp(10))
+            background = focusTileBackground()
+            isFocusable = true
+            isClickable = true
+            setOnClickListener { openSystemSettings(action) }
+            setOnFocusChangeListener { view, focused ->
+                view.alpha = if (focused) 1f else 0.9f
+                view.scaleX = if (focused) 1.025f else 1f
+                view.scaleY = if (focused) 1.025f else 1f
+            }
+        }
+        item.addView(TextView(this).apply {
+            text = title
+            textSize = 17f
+            setTextColor(0xFFF4F7FA.toInt())
+        })
+        item.addView(TextView(this).apply {
+            text = detail
+            textSize = 11f
+            setTextColor(0xFF9EACBA.toInt())
+            setPadding(0, dp(3), 0, 0)
+        })
+        panel.addView(item, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(66)).apply {
+            bottomMargin = dp(9)
+        })
+    }
+
+    private fun openSystemSettings(action: String) {
+        try {
+            startActivity(Intent(action))
+            closeControlCenter()
+        } catch (_: Exception) {
+            Toast.makeText(this, "Diese Einstellung wird vom Gerät nicht angeboten", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun openControlCenter() {
+        if (controlCenterOpen) return
+        controlCenterOpen = true
+        controlScrim.visibility = View.VISIBLE
+        controlPanel.visibility = View.VISIBLE
+        controlPanel.translationX = dp(40).toFloat()
+        controlPanel.animate().translationX(0f).setDuration(180).start()
+        controlPanel.requestFocus()
+    }
+
+    private fun closeControlCenter() {
+        if (!controlCenterOpen) return
+        controlCenterOpen = false
+        controlPanel.visibility = View.GONE
+        controlScrim.visibility = View.GONE
     }
 
     private fun renderContinueWatching() {
