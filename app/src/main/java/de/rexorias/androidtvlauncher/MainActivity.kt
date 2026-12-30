@@ -3,6 +3,7 @@ package de.rexorias.androidtvlauncher
 import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -667,7 +668,7 @@ class MainActivity : Activity() {
         val entries = listOf(
             Triple("WLAN & Netzwerk", "Verbindung verwalten", Settings.ACTION_WIFI_SETTINGS),
             Triple("Bild & Anzeige", "Anzeigeeinstellungen", Settings.ACTION_DISPLAY_SETTINGS),
-            Triple("Ton", "Audioausgabe", Settings.ACTION_SOUND_SETTINGS),
+            Triple("Ton", "Audioausgabe", "launcher.audio_output"),
             Triple("Hintergrundbild", "Bild auswählen und verwalten", "launcher.wallpaper")
         )
         entries.chunked(2).forEach { pair ->
@@ -861,10 +862,22 @@ class MainActivity : Activity() {
             return
         }
         try {
-            startActivity(Intent(action))
+            if (action == "launcher.audio_output") {
+                // Sony BRAVIA quick panel for the dedicated sound/audio output settings.
+                startActivity(Intent().setComponent(
+                    ComponentName("com.sony.dtv.configsettings", "com.sony.dtv.configsettings.SoundSettingActivity")
+                ))
+            } else {
+                startActivity(Intent(action))
+            }
             closeControlCenter()
         } catch (_: Exception) {
-            Toast.makeText(this, "Diese Einstellung wird vom Gerät nicht angeboten", Toast.LENGTH_SHORT).show()
+            val message = if (action == "launcher.audio_output") {
+                "Sony-Audioausgabe konnte auf diesem Gerät nicht geöffnet werden"
+            } else {
+                "Diese Einstellung wird vom Gerät nicht angeboten"
+            }
+            Toast.makeText(this, message, Toast.LENGTH_LONG).show()
         }
     }
 
