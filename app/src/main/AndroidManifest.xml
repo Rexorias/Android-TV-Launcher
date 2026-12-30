@@ -14,6 +14,7 @@
         </intent>
     </queries>
     <application android:label="Android TV Launcher" android:allowBackup="false" android:theme="@android:style/Theme.Material.NoActionBar">
+        <receiver android:name=".SleepTimerReceiver" android:exported="false"/>
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
