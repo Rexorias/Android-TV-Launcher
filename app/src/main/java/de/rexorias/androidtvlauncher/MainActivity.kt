@@ -488,7 +488,8 @@ class MainActivity : Activity() {
         appTransitions = profilePrefs.getBoolean("custom_app_transitions", true),
         controlCenterAnimation = profilePrefs.getBoolean("custom_control_animation", true),
         animatedWallpaper = profilePrefs.getBoolean("custom_animated_wallpaper", false),
-        shadows = profilePrefs.getBoolean("custom_shadows", false)
+        shadows = profilePrefs.getBoolean("custom_shadows", false),
+        glassStyle = runCatching { GlassStyle.valueOf(profilePrefs.getString("custom_glass_style", "FROSTED") ?: "FROSTED") }.getOrDefault(GlassStyle.FROSTED)
     )
 
     private fun applyWallpaperProfile() {
@@ -846,7 +847,7 @@ class MainActivity : Activity() {
 
     private fun hasWatchNextPermission(): Boolean =
         Build.VERSION.SDK_INT < 26 ||
-            checkSelfPermission(Manifest.permission.READ_TV_LISTINGS) == PackageManager.PERMISSION_GRANTED
+            checkSelfPermission("android.permission.READ_TV_LISTINGS") == PackageManager.PERMISSION_GRANTED
 
     override fun onRequestPermissionsResult(
         requestCode: Int, permissions: Array<out String>, grantResults: IntArray
