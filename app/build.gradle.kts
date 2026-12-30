@@ -8,7 +8,7 @@ android {
     defaultConfig {
         applicationId = "de.rexorias.androidtvlauncher"
         minSdk = 23
-        targetSdk = 28
+        targetSdk = 35
         versionCode = 2
         versionName = "0.2"
     }
@@ -16,7 +16,7 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = "17" }
+    kotlinOptions { jvmTarget = JavaVersion.VERSION_17.toString() }
     packaging { resources.excludes += setOf("META-INF/DEPENDENCIES", "META-INF/LICENSE*", "META-INF/NOTICE*") }
 }
 dependencies {
