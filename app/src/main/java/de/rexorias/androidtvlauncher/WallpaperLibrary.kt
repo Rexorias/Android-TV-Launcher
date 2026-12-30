@@ -18,7 +18,9 @@ data class Wallpaper(
     val artist: String,
     val license: String,
     val licenseUrl: String,
-    val sourceName: String
+    val sourceName: String,
+    val videoUrl: String? = null,
+    val category: String = ""
 )
 
 class WallpaperLibrary(context: Context) {
@@ -26,6 +28,7 @@ class WallpaperLibrary(context: Context) {
     private val executor = Executors.newFixedThreadPool(3)
 
     fun selectedUrl(): String? = preferences.getString(KEY_SELECTED_URL, null)
+    fun selectedVideoUrl(): String? = preferences.getString(KEY_SELECTED_VIDEO_URL, null)
 
     fun select(wallpaper: Wallpaper) {
         preferences.edit()
@@ -34,6 +37,7 @@ class WallpaperLibrary(context: Context) {
             .putString(KEY_SELECTED_ARTIST, wallpaper.artist)
             .putString(KEY_SELECTED_LICENSE, wallpaper.license)
             .putString(KEY_SELECTED_LICENSE_URL, wallpaper.licenseUrl)
+            .putString(KEY_SELECTED_VIDEO_URL, wallpaper.videoUrl)
             .apply()
     }
 
@@ -46,7 +50,8 @@ class WallpaperLibrary(context: Context) {
 
     fun availableSources(): List<WallpaperSource> = listOf(
         WallpaperSource("commons", "Wikimedia Commons", "Freie Fotos, Landschaften und Kunst aus Commons"),
-        WallpaperSource("museum_open", "Museum Open Access", "Kuratierte gemeinfreie Kunstwerke aus offenen Museumssammlungen")
+        WallpaperSource("museum_open", "Museum Open Access", "Kuratierte gemeinfreie Kunstwerke aus offenen Museumssammlungen"),
+        WallpaperSource("animated_cc0", "Animierte Hintergründe", "25 WebM-Loops in Natur, Weltraum, Abstrakt, Anime-Szenerie und Gaming")
     )
 
     fun loadCatalog(sourceId: String, onResult: (Result<List<Wallpaper>>) -> Unit) {
@@ -55,6 +60,7 @@ class WallpaperLibrary(context: Context) {
                 val wallpapers = when (sourceId) {
                     "commons" -> loadCommonsCatalog()
                     "museum_open" -> loadMuseumCatalog()
+                    "animated_cc0" -> loadAnimatedCatalog()
                     else -> throw IllegalArgumentException("Unbekannte Bildquelle")
                 }
                 onResult(Result.success(wallpapers))
@@ -98,6 +104,36 @@ class WallpaperLibrary(context: Context) {
                     }
                 }
                 return wallpapers
+    }
+
+    /**
+     * Curated first-party catalog from notgamermx/wallpaper.
+     * Its catalog.json and LICENSE mark the original media as CC0-1.0.
+     */
+    private fun loadAnimatedCatalog(): List<Wallpaper> {
+        val base = "https://raw.githubusercontent.com/notgamermx/wallpaper/main/"
+        val entries = org.json.JSONArray(readUrl(base + "catalog.json"))
+        val wallpapers = mutableListOf<Wallpaper>()
+        for (index in 0 until entries.length()) {
+            val entry = entries.getJSONObject(index)
+            val slug = entry.optString("slug")
+            val video = entry.optString("video")
+            val preview = entry.optString("preview")
+            if (slug.isBlank() || video.isBlank() || preview.isBlank()) continue
+            val category = entry.optString("category", "ambient")
+            wallpapers += Wallpaper(
+                title = entry.optString("name", slug),
+                thumbnailUrl = base + preview,
+                imageUrl = base + entry.optString("image", preview),
+                artist = "notgamermx",
+                license = entry.optString("license", "CC0-1.0"),
+                licenseUrl = "https://github.com/notgamermx/wallpaper/blob/main/LICENSE",
+                sourceName = "Community Live Wallpapers",
+                videoUrl = base + video,
+                category = category
+            )
+        }
+        return wallpapers
     }
 
     private fun loadMuseumCatalog(): List<Wallpaper> {
@@ -168,5 +204,6 @@ class WallpaperLibrary(context: Context) {
         private const val KEY_SELECTED_ARTIST = "selected_artist"
         private const val KEY_SELECTED_LICENSE = "selected_license"
         private const val KEY_SELECTED_LICENSE_URL = "selected_license_url"
+        private const val KEY_SELECTED_VIDEO_URL = "selected_video_url"
     }
 }
