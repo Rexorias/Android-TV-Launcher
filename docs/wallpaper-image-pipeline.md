@@ -74,3 +74,17 @@ Product policy for the first animated-wallpaper implementation:
 - Keep animation opt-in. Static wallpaper remains the default for performance and power use.
 
 The Sony XR-65X94J / Android TV 12 combination still requires on-device validation for actual GIF/WebP decoding, smoothness, memory use, heat and long-running stability. A successful Android API decode does not guarantee that every file will perform well on the TV.
+
+
+## Seasonal and themed animated wallpaper collections
+
+The wallpaper library should support optional themed collections in addition to personal photos and community still wallpapers. Initial collection concepts:
+- Winter / Christmas: gently falling snow, a sleigh crossing a winter night sky, warm window lights, subtle festive scenes.
+- Spring: blossoms, fresh greenery, light rain or drifting petals.
+- Summer: sunny skies, sea or landscape scenes, slow cloud movement, sunrise/sunset.
+- Autumn: falling leaves, warm colors and changing light.
+- Ambient / year-round: starfields, slow clouds, fireplace and other low-motion scenes.
+
+Seasonal collections are opt-in and selectable manually. A future automatic mode may suggest or switch collections based on calendar date and local time, but must always allow the user to disable automation and choose a fixed wallpaper. Time-of-day scenes (for example sunrise, daylight, sunset and night) should use the device's local time zone and a user-configurable schedule; do not infer weather or exact sunrise/sunset unless a reliable source is available.
+
+Keep motion calm and low-contrast so app tiles and text remain legible. Each theme should offer a static fallback and a reduced-motion option. Animated assets follow the animation size, duration, frame-rate and lifecycle limits above. Seasonal content must be licensed or original, with source and license metadata stored for community assets.
