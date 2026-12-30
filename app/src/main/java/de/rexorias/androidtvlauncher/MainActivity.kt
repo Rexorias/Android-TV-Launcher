@@ -156,9 +156,7 @@ class MainActivity : Activity() {
                         ).show()
                     }
                     setOnFocusChangeListener { view, focused ->
-                        view.alpha = if (focused) 1f else 0.88f
-                        view.scaleX = if (focused) 1.06f else 1f
-                        view.scaleY = if (focused) 1.06f else 1f
+                        animateAppFocus(view, focused)
                     }
                 }
                 row.addView(tile, LinearLayout.LayoutParams(dp(224), dp(126)).apply {
@@ -543,18 +541,62 @@ class MainActivity : Activity() {
     private fun openControlCenter() {
         if (controlCenterOpen) return
         controlCenterOpen = true
+        controlScrim.alpha = 0f
         controlScrim.visibility = View.VISIBLE
         controlPanel.visibility = View.VISIBLE
-        controlPanel.translationX = dp(40).toFloat()
-        controlPanel.animate().translationX(0f).setDuration(180).start()
+        val animated = effects().controlCenterAnimation
+        controlPanel.alpha = if (animated) 0f else 1f
+        controlPanel.translationX = if (animated) dp(52).toFloat() else 0f
+        if (animated) {
+            controlScrim.animate().alpha(1f).setDuration(220L).start()
+            controlPanel.animate().alpha(1f).translationX(0f)
+                .setDuration(260L).setInterpolator(android.view.animation.DecelerateInterpolator()).start()
+        }
         controlPanel.requestFocus()
     }
 
     private fun closeControlCenter() {
         if (!controlCenterOpen) return
         controlCenterOpen = false
-        controlPanel.visibility = View.GONE
-        controlScrim.visibility = View.GONE
+        if (effects().controlCenterAnimation) {
+            controlPanel.animate().alpha(0f).translationX(dp(44).toFloat())
+                .setDuration(170L).withEndAction {
+                    controlPanel.visibility = View.GONE
+                    controlPanel.alpha = 1f
+                    controlPanel.translationX = 0f
+                    controlScrim.visibility = View.GONE
+                    controlScrim.alpha = 1f
+                }.start()
+            controlScrim.animate().alpha(0f).setDuration(170L).start()
+        } else {
+            controlPanel.visibility = View.GONE
+            controlScrim.visibility = View.GONE
+        }
+    }
+
+    private fun effects(): LauncherEffects = LauncherEffects.forPreset(currentPreset)
+
+    private fun animateAppFocus(view: View, focused: Boolean) {
+        if (!effects().appTransitions) {
+            view.animate().cancel()
+            view.alpha = if (focused) 1f else 0.88f
+            view.scaleX = if (focused) 1.06f else 1f
+            view.scaleY = if (focused) 1.06f else 1f
+            view.translationX = 0f
+            view.elevation = if (focused) dp(10).toFloat() else 0f
+            return
+        }
+        view.animate().cancel()
+        view.animate()
+            .alpha(if (focused) 1f else 0.88f)
+            .scaleX(if (focused) 1.055f else 1f)
+            .scaleY(if (focused) 1.055f else 1f)
+            .translationX(if (focused) dp(5).toFloat() else 0f)
+            .setDuration(if (focused) 190L else 150L)
+            .setInterpolator(android.view.animation.DecelerateInterpolator())
+            .withLayer()
+            .start()
+        view.elevation = if (focused) dp(12).toFloat() else 0f
     }
 
     private fun renderContinueWatching() {
