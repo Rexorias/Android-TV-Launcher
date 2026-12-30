@@ -210,6 +210,7 @@ class MainActivity : Activity() {
 
         setContentView(root)
         loadSelectedWallpaper()
+        applyWallpaperProfile()
         renderContinueWatching()
     }
 
@@ -219,6 +220,10 @@ class MainActivity : Activity() {
         wallpaperLibrary.loadBitmap(url) { bitmap ->
             runOnUiThread {
                 if (bitmap != null) wallpaperHero?.setPoster(bitmap)
+                wallpaperLibrary.selectedVideoUrl()?.let { videoUrl ->
+                    wallpaperHero?.setAnimatedSource(android.net.Uri.parse(videoUrl))
+                    applyWallpaperProfile()
+                }
             }
         }
     }
@@ -299,9 +304,13 @@ class MainActivity : Activity() {
                         item.addView(details, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
                         item.setOnClickListener {
                             wallpaperLibrary.select(wallpaper)
-                            wallpaperLibrary.loadBitmap(wallpaper.imageUrl) { bitmap ->
+                            wallpaperLibrary.loadBitmap(wallpaper.thumbnailUrl) { bitmap ->
                                 runOnUiThread {
                                     if (bitmap != null) wallpaperHero?.setPoster(bitmap)
+                                    wallpaperHero?.setAnimatedSource(
+                                        wallpaper.videoUrl?.let { android.net.Uri.parse(it) }
+                                    )
+                                    applyWallpaperProfile()
                                 }
                             }
                             dialog.dismiss()
