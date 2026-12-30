@@ -24,7 +24,7 @@ class MainActivity : Activity() {
     private val catalog by lazy { AppCatalog(this) }
     private val watchNext by lazy { WatchNextRepository(this) }
     private val wallpaperLibrary by lazy { WallpaperLibrary(this) }
-    private var wallpaperHero: ImageView? = null
+    private var wallpaperHero: WallpaperRenderer? = null
     private lateinit var continueSection: LinearLayout
     private lateinit var controlPanel: LinearLayout
     private lateinit var controlScrim: View
@@ -45,6 +45,21 @@ class MainActivity : Activity() {
         window.decorView.setBackgroundColor(0xFF10151D.toInt())
         renderHome()
         requestWatchNextPermissionIfNeeded()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        wallpaperHero?.onLauncherStarted()
+    }
+
+    override fun onStop() {
+        wallpaperHero?.onLauncherStopped()
+        super.onStop()
+    }
+
+    override fun onDestroy() {
+        wallpaperHero?.release()
+        super.onDestroy()
     }
 
     override fun onResume() {
@@ -78,9 +93,11 @@ class MainActivity : Activity() {
                 cornerRadius = dp(18).toFloat()
             }
         }
-        wallpaperHero = ImageView(this).apply {
-            scaleType = ImageView.ScaleType.CENTER_CROP
+        wallpaperHero = WallpaperRenderer(this).apply {
             contentDescription = "Ausgewähltes Hintergrundbild"
+            // Animation remains disabled until an animated wallpaper is selected
+            // and the active performance profile explicitly allows it.
+            setAnimationAllowed(false)
         }
         hero.addView(wallpaperHero, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
@@ -198,7 +215,7 @@ class MainActivity : Activity() {
         val url = wallpaperLibrary.selectedUrl() ?: return
         wallpaperLibrary.loadBitmap(url) { bitmap ->
             runOnUiThread {
-                if (bitmap != null) wallpaperHero?.setImageBitmap(bitmap)
+                if (bitmap != null) wallpaperHero?.setPoster(bitmap)
             }
         }
     }
