@@ -26,7 +26,7 @@ class WallpaperLibrary(context: Context) {
 
     fun select(wallpaper: Wallpaper) {
         preferences.edit()
-            .putString(KEY_SELECTED_URL, wallpaper.thumbnailUrl)
+            .putString(KEY_SELECTED_URL, wallpaper.imageUrl)
             .putString(KEY_SELECTED_TITLE, wallpaper.title)
             .putString(KEY_SELECTED_ARTIST, wallpaper.artist)
             .putString(KEY_SELECTED_LICENSE, wallpaper.license)
@@ -52,7 +52,7 @@ class WallpaperLibrary(context: Context) {
                     .appendQueryParameter("gcmlimit", "30")
                     .appendQueryParameter("prop", "imageinfo")
                     .appendQueryParameter("iiprop", "url|extmetadata")
-                    .appendQueryParameter("iiurlwidth", "1920")
+                    .appendQueryParameter("iiurlwidth", "640")
                     .appendQueryParameter("format", "json")
                     .build().toString()
                 val json = JSONObject(readUrl(query))
@@ -84,16 +84,28 @@ class WallpaperLibrary(context: Context) {
         }
     }
 
-    fun loadBitmap(url: String, onResult: (Bitmap?) -> Unit) {
+    fun loadBitmap(url: String, maxWidth: Int = 1920, onResult: (Bitmap?) -> Unit) {
         executor.execute {
             val bitmap = try {
-                URL(url).openStream().use { BitmapFactory.decodeStream(it) }
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                openConnection(url).inputStream.use { BitmapFactory.decodeStream(it, null, bounds) }
+                var sampleSize = 1
+                while (bounds.outWidth / sampleSize > maxWidth) sampleSize *= 2
+                val options = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+                openConnection(url).inputStream.use { BitmapFactory.decodeStream(it, null, options) }
             } catch (_: Exception) {
                 null
             }
             onResult(bitmap)
         }
     }
+
+    private fun openConnection(url: String): HttpURLConnection =
+        (URL(url).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 12000
+            readTimeout = 18000
+            instanceFollowRedirects = true
+        }
 
     private fun readUrl(url: String): String {
         val connection = URL(url).openConnection() as HttpURLConnection
