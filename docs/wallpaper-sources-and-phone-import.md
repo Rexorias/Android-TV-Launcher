@@ -88,8 +88,8 @@ The first animated provider is now wired into the launcher wallpaper source pick
 - 25 entries across nature, space, abstract, anime-style scenery and gaming-style backgrounds.
 - The upstream catalog lists each loop as 1920 x 1080 and `CC0-1.0`; the repository LICENSE explicitly dedicates original media under CC0 1.0.
 - The app reads the catalog metadata and shows each item's preview, title, creator and license.
-- On selection, the WebM is downloaded into app-private storage, capped at 15 MiB, and only then passed to the video renderer. It is not streamed directly as the permanent wallpaper.
-- The selected still preview and video URL are remembered. Mini and Medium keep the still image; Max and Custom may play the loop. Playback remains subject to Android TV codec support and lifecycle gating.
+- On selection, the WebM URL is passed directly to Android's video renderer. The app does not persist the video file. Android may buffer network data temporarily for playback, but this is not a user-managed download.
+- Static previews and full-size static images are fetched directly from their source URLs and decoded in memory; they are not saved as files by the launcher. The selected still-image URL and video URL are remembered. Mini and Medium keep the still image; Max and Custom may play the loop directly from its source URL. Playback remains subject to Android TV codec support and lifecycle gating.
 
 Remaining validation:
 - CI build must pass.
@@ -97,3 +97,12 @@ Remaining validation:
 - Measure memory, temperature and frame pacing during long playback.
 - If the TV does not decode a particular WebM, the static preview remains the fallback.
 - GitHub is currently the upstream source for the initial proof-of-concept catalog, not a production CDN. Before a public release, move approved media to controlled product storage or package a small starter collection with its license record.
+
+
+### Direct retrieval preference
+
+The launcher uses direct source retrieval as the default:
+- Catalog metadata is requested from the provider API / JSON catalog.
+- Static wallpaper thumbnails and images are fetched from the original image URL and decoded in memory. No permanent image download is created by the launcher.
+- Animated WebM loops are handed to the platform player as HTTPS URLs. The player can buffer while playing, but the launcher does not save a separate video file.
+- A source can still impose rate limits, hotlink restrictions, URL expiry or availability changes. If a provider blocks direct playback, the static preview remains available. A controlled cache can be introduced later as an explicit optional setting, not as the default.
