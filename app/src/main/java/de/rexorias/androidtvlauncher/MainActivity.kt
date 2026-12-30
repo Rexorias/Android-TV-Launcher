@@ -234,7 +234,7 @@ class MainActivity : Activity() {
             isVerticalScrollBarEnabled = false
             visibility = View.GONE
             descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
-            addView(controlPanel, ScrollView.LayoutParams(ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT))
+            addView(controlPanel, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
         root.addView(controlScroll, FrameLayout.LayoutParams(dp(430), FrameLayout.LayoutParams.MATCH_PARENT, Gravity.END).apply {
             topMargin = dp(16)
