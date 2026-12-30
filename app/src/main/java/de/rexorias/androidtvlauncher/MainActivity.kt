@@ -353,8 +353,23 @@ class MainActivity : Activity() {
         panel.addView(choose, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(8) })
     }
 
+    private val deviceCapabilities by lazy { DeviceCapabilities.detect(this) }
+
+    private fun customProfile(): CustomProfile = CustomProfile(
+        glassOpacity = profilePrefs.getInt("custom_glass_opacity", 35).coerceIn(0, 100),
+        appTransitions = profilePrefs.getBoolean("custom_app_transitions", true),
+        controlCenterAnimation = profilePrefs.getBoolean("custom_control_animation", true),
+        animatedWallpaper = profilePrefs.getBoolean("custom_animated_wallpaper", false),
+        shadows = profilePrefs.getBoolean("custom_shadows", false)
+    )
+
     private fun applyWallpaperProfile() {
-        wallpaperHero?.setAnimationAllowed(currentPreset == PerformancePreset.MAX || currentPreset == PerformancePreset.CUSTOM)
+        val allowed = when (currentPreset) {
+            PerformancePreset.MINI, PerformancePreset.MEDIUM -> false
+            PerformancePreset.MAX -> deviceCapabilities.allowAnimatedWallpaper(PerformancePreset.MAX)
+            PerformancePreset.CUSTOM -> customProfile().animatedWallpaper && deviceCapabilities.allowAnimatedWallpaper(PerformancePreset.CUSTOM)
+        }
+        wallpaperHero?.setAnimationAllowed(allowed)
     }
 
     private fun openAnimationPicker() {
@@ -588,7 +603,7 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun effects(): LauncherEffects = LauncherEffects.forPreset(currentPreset)
+    private fun effects(): LauncherEffects = if (currentPreset == PerformancePreset.CUSTOM) customProfile().effects() else LauncherEffects.forPreset(currentPreset)
 
     private fun animateAppFocus(view: View, focused: Boolean) {
         if (!effects().appTransitions) {
