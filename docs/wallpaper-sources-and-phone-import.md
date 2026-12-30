@@ -78,3 +78,22 @@ A first scan found several potentially useful repositories. They are not all equ
 - Download approved assets into our own controlled release/storage location or package a small starter set. Keep source attribution and license text with every asset.
 - Prefer WebM/MP4 for high-quality animated scenes; keep GIF as an optional compatibility format for short, small pixel-art loops.
 - Seasonal Christmas/sleigh scenes were not verified in a clearly redistributable GitHub collection during this scan. We should create original seasonal loops or source them individually from repositories with explicit per-asset permissive licenses.
+
+
+## Animated catalog integration status (2026-12-30)
+
+The first animated provider is now wired into the launcher wallpaper source picker:
+- Provider ID: `animated_cc0`
+- Upstream catalog: `https://raw.githubusercontent.com/notgamermx/wallpaper/main/catalog.json`
+- 25 entries across nature, space, abstract, anime-style scenery and gaming-style backgrounds.
+- The upstream catalog lists each loop as 1920 x 1080 and `CC0-1.0`; the repository LICENSE explicitly dedicates original media under CC0 1.0.
+- The app reads the catalog metadata and shows each item's preview, title, creator and license.
+- On selection, the WebM is downloaded into app-private storage, capped at 15 MiB, and only then passed to the video renderer. It is not streamed directly as the permanent wallpaper.
+- The selected still preview and video URL are remembered. Mini and Medium keep the still image; Max and Custom may play the loop. Playback remains subject to Android TV codec support and lifecycle gating.
+
+Remaining validation:
+- CI build must pass.
+- Verify WebM decoding and smooth looping on Sony XR-65X94J / Android TV 12.
+- Measure memory, temperature and frame pacing during long playback.
+- If the TV does not decode a particular WebM, the static preview remains the fallback.
+- GitHub is currently the upstream source for the initial proof-of-concept catalog, not a production CDN. Before a public release, move approved media to controlled product storage or package a small starter collection with its license record.
