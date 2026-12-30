@@ -268,7 +268,14 @@ class MainActivity : Activity() {
                         orientation = LinearLayout.VERTICAL
                         setPadding(dp(12), dp(8), dp(12), dp(8))
                     }
-                    wallpapers.forEach { wallpaper ->
+                    wallpapers.groupBy { it.category.ifBlank { "Weitere" } }.toSortedMap().forEach { (category, entries) ->
+                        list.addView(TextView(this).apply {
+                            text = category
+                            textSize = 16f
+                            setTextColor(0xFFE8EDF3.toInt())
+                            setPadding(dp(8), dp(12), dp(8), dp(8))
+                        })
+                        entries.forEach { wallpaper ->
                         val item = LinearLayout(this).apply {
                             orientation = LinearLayout.HORIZONTAL
                             gravity = Gravity.CENTER_VERTICAL
@@ -326,6 +333,7 @@ class MainActivity : Activity() {
                         ).apply { bottomMargin = dp(8) })
                         wallpaperLibrary.loadBitmap(wallpaper.thumbnailUrl, maxWidth = 360) { bitmap ->
                             runOnUiThread { if (bitmap != null) preview.setImageBitmap(bitmap) }
+                        }
                         }
                     }
                     galleryContent.removeAllViews()
