@@ -32,6 +32,15 @@ data class DeviceCapabilities(
         }
     }
 
-    fun allowAnimatedWallpaper(preset: PerformancePreset): Boolean =
-        preset == PerformancePreset.MAX || (preset == PerformancePreset.CUSTOM && memoryClassMb >= 256 && (supportsAvc || supportsVp9))
+    fun allowAnimatedWallpaper(preset: PerformancePreset, source: String?): Boolean {
+        val profileAllows = preset == PerformancePreset.MAX ||
+            (preset == PerformancePreset.CUSTOM && memoryClassMb >= 256)
+        if (!profileAllows || source.isNullOrBlank()) return false
+        val path = source.substringBefore('?').lowercase()
+        return when {
+            path.endsWith(".webm") -> supportsVp9
+            path.endsWith(".mp4") || path.endsWith(".m4v") -> supportsAvc
+            else -> supportsAvc || supportsVp9
+        }
+    }
 }
