@@ -34,11 +34,23 @@ This document separates code that is present from behavior that still needs a re
 
 ## Not implemented
 
-- QR-based phone-to-TV photo import over the local network, including one-time pairing, upload validation, private storage and metadata stripping.
 - Seasonal wallpaper collections and optional calendar/time automation.
 - Production-grade caching, cache eviction and offline behavior.
 - Explicit device-specific playback diagnostics and user-visible fallback explanation.
 - Automated and manual acceptance-test suite for Sony, TCL and Philips devices.
+- Seasonal wallpaper collections and optional calendar/time automation.
+- Production-grade caching, cache eviction and offline behavior.
+- Explicit device-specific playback diagnostics and user-visible fallback explanation.
+- Automated and manual acceptance-test suite for Sony, TCL and Philips devices.
+
+## Phone photo import: first implementation
+
+- A temporary local HTTP receiver and a browser-based 16:9 crop/position editor are present.
+- The wallpaper picker opens a QR pairing dialog with a random session token and six-digit PIN.
+- The phone browser uses the system photo picker, renders the adjusted result to JPEG, and sends it directly to the TV.
+- The TV validates image decoding and dimensions, re-encodes the image as JPEG in app-private storage, and selects it as the personal wallpaper.
+- No companion phone app, cloud relay, or bundled media is used. ZXing Core is the only added dependency for QR generation.
+- This is source integration only. QR scanning, iOS Safari behavior, Android browser behavior, network isolation, memory use, upload limits and the actual APK size still require device/build verification.
 
 ## Beta 0.1 acceptance checks on Sony XR-65X94J
 
