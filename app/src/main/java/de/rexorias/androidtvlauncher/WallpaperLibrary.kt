@@ -9,13 +9,16 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.Executors
 
+data class WallpaperSource(val id: String, val name: String, val description: String)
+
 data class Wallpaper(
     val title: String,
     val thumbnailUrl: String,
     val imageUrl: String,
     val artist: String,
     val license: String,
-    val licenseUrl: String
+    val licenseUrl: String,
+    val sourceName: String
 )
 
 class WallpaperLibrary(context: Context) {
@@ -41,9 +44,27 @@ class WallpaperLibrary(context: Context) {
         return "$title · $artist · $license"
     }
 
-    fun loadCatalog(onResult: (Result<List<Wallpaper>>) -> Unit) {
+    fun availableSources(): List<WallpaperSource> = listOf(
+        WallpaperSource("commons", "Wikimedia Commons", "Freie Fotos, Landschaften und Kunst aus Commons"),
+        WallpaperSource("museum_open", "Museum Open Access", "Kuratierte gemeinfreie Kunstwerke aus offenen Museumssammlungen")
+    )
+
+    fun loadCatalog(sourceId: String, onResult: (Result<List<Wallpaper>>) -> Unit) {
         executor.execute {
             try {
+                val wallpapers = when (sourceId) {
+                    "commons" -> loadCommonsCatalog()
+                    "museum_open" -> loadMuseumCatalog()
+                    else -> throw IllegalArgumentException("Unbekannte Bildquelle")
+                }
+                onResult(Result.success(wallpapers))
+            } catch (error: Exception) {
+                onResult(Result.failure(error))
+            }
+        }
+    }
+
+    private fun loadCommonsCatalog(): List<Wallpaper> {
                 val query = Uri.parse("https://commons.wikimedia.org/w/api.php").buildUpon()
                     .appendQueryParameter("action", "query")
                     .appendQueryParameter("generator", "categorymembers")
@@ -64,8 +85,7 @@ class WallpaperLibrary(context: Context) {
                     val page = pages.getJSONObject(keys.next())
                     val info = page.optJSONArray("imageinfo")?.optJSONObject(0) ?: continue
                     val metadata = info.optJSONObject("extmetadata")
-                    val title = page.optString("title", "Bild")
-                        .removePrefix("File:")
+                    val title = page.optString("title", "Bild").removePrefix("File:")
                     val artist = metadata?.optJSONObject("Artist")?.optString("value")
                         ?.let(::stripHtml)?.take(180).orEmpty().ifBlank { "Urheberangabe auf Commons" }
                     val license = metadata?.optJSONObject("LicenseShortName")?.optString("value")
@@ -74,14 +94,33 @@ class WallpaperLibrary(context: Context) {
                     val imageUrl = info.optString("thumburl").ifBlank { info.optString("url") }
                     val originalUrl = info.optString("url")
                     if (imageUrl.isNotBlank() && originalUrl.isNotBlank()) {
-                        wallpapers += Wallpaper(title, imageUrl, originalUrl, artist, license, licenseUrl)
+                        wallpapers += Wallpaper(title, imageUrl, originalUrl, artist, license, licenseUrl, "Wikimedia Commons")
                     }
                 }
-                onResult(Result.success(wallpapers))
-            } catch (error: Exception) {
-                onResult(Result.failure(error))
-            }
+                return wallpapers
+    }
+
+    private fun loadMuseumCatalog(): List<Wallpaper> {
+        val url = "https://raw.githubusercontent.com/KunalGehlot/rattan-launcher/main/tools/art/picks.json"
+        val entries = org.json.JSONArray(readUrl(url))
+        val wallpapers = mutableListOf<Wallpaper>()
+        for (index in 0 until entries.length()) {
+            val entry = entries.getJSONObject(index)
+            val image = entry.optString("image")
+            if (image.isBlank()) continue
+            val museum = entry.optString("museum", "Open Access Museum")
+            val page = entry.optString("page")
+            wallpapers += Wallpaper(
+                title = entry.optString("title", "Kunstwerk"),
+                thumbnailUrl = image,
+                imageUrl = image,
+                artist = entry.optString("artist", "Unbekannter Künstler") + " · " + museum,
+                license = entry.optString("licence", "Lizenz beim Museum prüfen"),
+                licenseUrl = page,
+                sourceName = "Museum Open Access"
+            )
         }
+        return wallpapers
     }
 
     fun loadBitmap(url: String, maxWidth: Int = 1920, onResult: (Bitmap?) -> Unit) {
