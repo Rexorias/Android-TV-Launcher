@@ -13,6 +13,7 @@ import android.provider.Settings
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
+import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
@@ -31,6 +32,7 @@ class MainActivity : Activity() {
     private var wallpaperHero: WallpaperRenderer? = null
     private lateinit var continueSection: LinearLayout
     private lateinit var controlPanel: LinearLayout
+    private lateinit var controlScroll: ScrollView
     private lateinit var controlScrim: View
     private val permissionRequest = 4102
     private var controlCenterOpen = false
@@ -164,8 +166,8 @@ class MainActivity : Activity() {
                         animateAppFocus(view, focused)
                     }
                 }
-                row.addView(tile, LinearLayout.LayoutParams(dp(224), dp(126)).apply {
-                    marginEnd = dp(12)
+                row.addView(tile, LinearLayout.LayoutParams(dp(166), dp(94)).apply {
+                    marginEnd = dp(16)
                 })
             }
             content.addView(row)
@@ -206,8 +208,14 @@ class MainActivity : Activity() {
         })
 
         controlPanel = buildControlCenter()
-        controlPanel.visibility = View.GONE
-        root.addView(controlPanel, FrameLayout.LayoutParams(dp(390), FrameLayout.LayoutParams.MATCH_PARENT, Gravity.END).apply {
+        controlScroll = ScrollView(this).apply {
+            isFillViewport = true
+            isVerticalScrollBarEnabled = false
+            visibility = View.GONE
+            descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
+            addView(controlPanel, ScrollView.LayoutParams(ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT))
+        }
+        root.addView(controlScroll, FrameLayout.LayoutParams(dp(430), FrameLayout.LayoutParams.MATCH_PARENT, Gravity.END).apply {
             topMargin = dp(16)
             bottomMargin = dp(16)
             marginEnd = dp(16)
@@ -531,12 +539,27 @@ class MainActivity : Activity() {
                 setStroke(dp(1), 0x557F9AAF)
             }
             elevation = dp(18).toFloat()
+            isFocusable = true
+            descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
         }
-        panel.addView(TextView(this).apply {
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        header.addView(TextView(this).apply {
             text = "Kontrollzentrum"
-            textSize = 25f
+            textSize = 23f
             setTextColor(0xFFF4F7FA.toInt())
+        }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        header.addView(android.widget.TextClock(this).apply {
+            format24Hour = "HH:mm"
+            format12Hour = "h:mm a"
+            textSize = 23f
+            setTextColor(0xFFF4F7FA.toInt())
+            gravity = Gravity.END or Gravity.CENTER_VERTICAL
+            contentDescription = "Aktuelle Uhrzeit"
         })
+        panel.addView(header)
         panel.addView(TextView(this).apply {
             text = "Schnellzugriff auf die Geräteeinstellungen"
             textSize = 13f
@@ -704,35 +727,48 @@ class MainActivity : Activity() {
         controlCenterOpen = true
         controlScrim.alpha = 0f
         controlScrim.visibility = View.VISIBLE
-        controlPanel.visibility = View.VISIBLE
+        controlScroll.visibility = View.VISIBLE
         val animated = effects().controlCenterAnimation
-        controlPanel.alpha = if (animated) 0f else 1f
-        controlPanel.translationX = if (animated) dp(52).toFloat() else 0f
+        controlScroll.alpha = if (animated) 0f else 1f
+        controlScroll.translationX = if (animated) dp(52).toFloat() else 0f
         if (animated) {
             controlScrim.animate().alpha(1f).setDuration(220L).start()
-            controlPanel.animate().alpha(1f).translationX(0f)
+            controlScroll.animate().alpha(1f).translationX(0f)
                 .setDuration(260L).setInterpolator(android.view.animation.DecelerateInterpolator()).start()
         }
-        controlPanel.requestFocus()
+        controlScroll.post {
+            firstFocusableDescendant(controlPanel)?.requestFocus() ?: controlPanel.requestFocus()
+        }
     }
 
     private fun closeControlCenter() {
         if (!controlCenterOpen) return
         controlCenterOpen = false
         if (effects().controlCenterAnimation) {
-            controlPanel.animate().alpha(0f).translationX(dp(44).toFloat())
+            controlScroll.animate().alpha(0f).translationX(dp(44).toFloat())
                 .setDuration(170L).withEndAction {
-                    controlPanel.visibility = View.GONE
-                    controlPanel.alpha = 1f
-                    controlPanel.translationX = 0f
+                    controlScroll.visibility = View.GONE
+                    controlScroll.alpha = 1f
+                    controlScroll.translationX = 0f
                     controlScrim.visibility = View.GONE
                     controlScrim.alpha = 1f
                 }.start()
             controlScrim.animate().alpha(0f).setDuration(170L).start()
         } else {
-            controlPanel.visibility = View.GONE
+            controlScroll.visibility = View.GONE
             controlScrim.visibility = View.GONE
         }
+    }
+
+    private fun firstFocusableDescendant(view: View): View? {
+        if (view !== controlPanel && view.isFocusable && view.visibility == View.VISIBLE && view.isEnabled) return view
+        if (view is ViewGroup) {
+            for (index in 0 until view.childCount) {
+                val candidate = firstFocusableDescendant(view.getChildAt(index))
+                if (candidate != null) return candidate
+            }
+        }
+        return null
     }
 
     private fun effects(): LauncherEffects = if (currentPreset == PerformancePreset.CUSTOM) customProfile().effects() else LauncherEffects.forPreset(currentPreset)
@@ -786,8 +822,8 @@ class MainActivity : Activity() {
             GlassStyle.CRYSTAL -> intArrayOf((fillAlpha shl 24) or 0x00FFFFFF, ((fillAlpha / 3) shl 24) or 0x00C7E7FF)
         }
         return android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR, colors).apply {
-            cornerRadius = dp(14).toFloat()
-            setStroke(dp(if (style == GlassStyle.CRYSTAL) 2 else 1), (strokeAlpha shl 24) or 0x00F2FAFF)
+            cornerRadius = dp(22).toFloat()
+            setStroke(dp(1), (strokeAlpha shl 24) or 0x00F2FAFF)
         }
     }
 
@@ -860,8 +896,9 @@ class MainActivity : Activity() {
 
     private fun focusTileBackground() = android.graphics.drawable.GradientDrawable().apply {
         shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-        cornerRadius = dp(12).toFloat()
-        setColor(0xFF263747.toInt())
+        cornerRadius = dp(22).toFloat()
+        setColor(0x332D4052.toInt())
+        setStroke(dp(1), 0x227F9AAF)
     }
 
     private fun dp(value: Int): Int =
