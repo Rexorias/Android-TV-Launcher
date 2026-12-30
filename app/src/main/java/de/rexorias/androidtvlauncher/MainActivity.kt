@@ -5,6 +5,8 @@ import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
@@ -26,6 +28,15 @@ class MainActivity : Activity() {
     private lateinit var controlScrim: View
     private val permissionRequest = 4102
     private var controlCenterOpen = false
+    private val sleepTimer by lazy { SleepTimer(this) }
+    private val timerHandler = Handler(Looper.getMainLooper())
+    private var sleepStatus: TextView? = null
+    private val timerTicker = object : Runnable {
+        override fun run() {
+            renderSleepTimerStatus()
+            if (sleepTimer.isRunning()) timerHandler.postDelayed(this, 1000L)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -201,45 +212,85 @@ class MainActivity : Activity() {
             text = "Sleep-Timer"
             textSize = 19f
             setTextColor(0xFFF4F7FA.toInt())
-            setPadding(0, dp(8), 0, dp(10))
+            setPadding(0, dp(8), 0, dp(8))
         })
-        panel.addView(TextView(this).apply {
-            text = "Timer-Konzept: TV-Timer auslesen und Standby auslösen werden je nach Hersteller separat angebunden."
-            textSize = 11f
-            setTextColor(0xFF9EACBA.toInt())
+        sleepStatus = TextView(this).apply {
+            textSize = 13f
+            setTextColor(0xFFE0E8F0.toInt())
             setPadding(0, 0, 0, dp(10))
-        })
-        val choices = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
         }
-        listOf(15, 30, 45, 60).forEach { minutes ->
-            val choice = TextView(this).apply {
-                text = "$minutes"
-                textSize = 14f
-                gravity = Gravity.CENTER
-                setTextColor(0xFFF4F7FA.toInt())
-                background = focusTileBackground()
-                isFocusable = true
-                setOnClickListener {
-                    Toast.makeText(
-                        this@MainActivity,
-                        "UI-Prototyp: $minutes Minuten gewählt. Countdown und TV-Abschaltung sind noch nicht aktiv.",
-                        Toast.LENGTH_LONG
-                    ).show()
-                }
+        panel.addView(sleepStatus)
+        val presets = listOf(1, 2, 15, 30, 45, 60, 90, 120, 150, 180, 210, 220)
+        val rows = presets.chunked(3)
+        rows.forEach { values ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
             }
-            choices.addView(choice, LinearLayout.LayoutParams(0, dp(44), 1f).apply {
-                marginEnd = dp(6)
+            values.forEach { minutes ->
+                val choice = TextView(this).apply {
+                    text = if (minutes < 15) "$minutes min · Test" else "$minutes"
+                    textSize = 12f
+                    gravity = Gravity.CENTER
+                    setTextColor(0xFFF4F7FA.toInt())
+                    background = focusTileBackground()
+                    isFocusable = true
+                    setOnClickListener {
+                        if (sleepTimer.start(minutes)) {
+                            timerHandler.removeCallbacks(timerTicker)
+                            renderSleepTimerStatus()
+                            timerHandler.post(timerTicker)
+                        } else {
+                            Toast.makeText(this@MainActivity, "Timer konnte nicht gestartet werden", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                }
+                row.addView(choice, LinearLayout.LayoutParams(0, dp(40), 1f).apply {
+                    marginEnd = dp(6)
+                })
+            }
+            panel.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(44)).apply {
+                bottomMargin = dp(5)
             })
         }
-        panel.addView(choices)
-        panel.addView(TextView(this).apply {
-            text = "Minuten · Timer-Auswahl als erster UI-Schritt"
-            textSize = 10f
-            setTextColor(0xFF9EACBA.toInt())
-            setPadding(0, dp(5), 0, dp(8))
+        val cancel = TextView(this).apply {
+            text = "Timer abbrechen"
+            textSize = 13f
+            gravity = Gravity.CENTER
+            setTextColor(0xFFF4F7FA.toInt())
+            background = focusTileBackground()
+            isFocusable = true
+            setOnClickListener {
+                sleepTimer.cancel()
+                timerHandler.removeCallbacks(timerTicker)
+                renderSleepTimerStatus()
+            }
+        }
+        panel.addView(cancel, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(42)).apply {
+            topMargin = dp(4)
         })
+        renderSleepTimerStatus()
+        if (sleepTimer.isRunning()) timerHandler.post(timerTicker)
+    }
+
+    private fun renderSleepTimerStatus() {
+        val status = sleepStatus ?: return
+        val remaining = sleepTimer.remainingMillis()
+        if (remaining > 0L) {
+            val totalSeconds = (remaining + 999L) / 1000L
+            val hours = totalSeconds / 3600L
+            val minutes = (totalSeconds % 3600L) / 60L
+            val seconds = totalSeconds % 60L
+            status.text = if (hours > 0L) {
+                "Aktiv: %d:%02d:%02d verbleibend".format(hours, minutes, seconds)
+            } else {
+                "Aktiv: %02d:%02d verbleibend".format(minutes, seconds)
+            }
+        } else if (sleepTimer.hasExpired()) {
+            status.text = "Timer abgelaufen. Standby ist auf diesem Gerät noch nicht angebunden."
+        } else {
+            status.text = "Aus · Timer bis 220 Minuten, kurze Testzeiten inklusive"
+        }
     }
 
     private fun addControlAction(panel: LinearLayout, title: String, detail: String, action: String) {
