@@ -179,10 +179,13 @@ class MainActivity : Activity() {
             bottomMargin = dp(4)
         })
 
-        catalog.loadApps().chunked(4).forEach { rowApps ->
+        val appColumns = profilePrefs.getInt("app_columns", 4).coerceIn(4, 5)
+        val appRows = catalog.loadApps().chunked(appColumns)
+        appRows.forEach { rowApps ->
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
+                weightSum = appColumns.toFloat()
                 setPadding(0, dp(12), 0, dp(4))
             }
             rowApps.forEach { app ->
@@ -198,13 +201,14 @@ class MainActivity : Activity() {
                             this@MainActivity, "App konnte nicht gestartet werden", Toast.LENGTH_SHORT
                         ).show()
                     }
-                    setOnFocusChangeListener { view, focused ->
-                        animateAppFocus(view, focused)
-                    }
+                    setOnFocusChangeListener { view, focused -> animateAppFocus(view, focused) }
                 }
-                row.addView(tile, LinearLayout.LayoutParams(dp(166), dp(94)).apply {
-                    marginEnd = dp(16)
+                row.addView(tile, LinearLayout.LayoutParams(0, dp(94), 1f).apply {
+                    marginEnd = dp(12)
                 })
+            }
+            repeat(appColumns - rowApps.size) {
+                row.addView(View(this), LinearLayout.LayoutParams(0, dp(1), 1f))
             }
             content.addView(row)
         }
@@ -236,10 +240,10 @@ class MainActivity : Activity() {
             descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
             addView(controlPanel, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
-        root.addView(controlScroll, FrameLayout.LayoutParams(dp(430), FrameLayout.LayoutParams.MATCH_PARENT, Gravity.END).apply {
-            topMargin = dp(16)
-            bottomMargin = dp(16)
-            marginEnd = dp(16)
+        root.addView(controlScroll, FrameLayout.LayoutParams(dp(460), FrameLayout.LayoutParams.MATCH_PARENT, Gravity.END).apply {
+            topMargin = dp(24)
+            bottomMargin = dp(24)
+            marginEnd = dp(24)
         })
 
         setContentView(root)
@@ -329,7 +333,7 @@ class MainActivity : Activity() {
             text = "Bildbibliothek wird geladen …"
             textSize = 16f
             setTextColor(0xFFE8EDF3.toInt())
-            setPadding(dp(24), dp(24), dp(24), dp(24))
+            setPadding(dp(22), dp(22), dp(22), dp(22))
         }
         val galleryContent = ScrollView(this).apply {
             addView(progress)
@@ -557,8 +561,8 @@ class MainActivity : Activity() {
             background = android.graphics.drawable.GradientDrawable().apply {
                 shape = android.graphics.drawable.GradientDrawable.RECTANGLE
                 cornerRadius = dp(24).toFloat()
-                setColor(0xF21B2633.toInt())
-                setStroke(dp(1), 0x557F9AAF)
+                setColor(0xF51A2A3D.toInt())
+                setStroke(dp(1), 0x889DB9D4.toInt())
             }
             elevation = dp(18).toFloat()
             isFocusable = true
@@ -591,6 +595,7 @@ class MainActivity : Activity() {
         addControlAction(panel, "WLAN & Netzwerk", "Verbindung und Netzwerke verwalten", Settings.ACTION_WIFI_SETTINGS)
         addControlAction(panel, "Bild & Anzeige", "Bildmodus und Anzeigeeinstellungen", Settings.ACTION_DISPLAY_SETTINGS)
         addControlAction(panel, "Ton", "Audioausgabe und Toneinstellungen", Settings.ACTION_SOUND_SETTINGS)
+        addAppGridSection(panel)
         addSleepTimerSection(panel)
         addWallpaperPerformanceSection(panel)
         addControlAction(panel, "Alle Einstellungen", "Systemeinstellungen des Fernsehers öffnen", Settings.ACTION_SETTINGS)
@@ -617,35 +622,65 @@ class MainActivity : Activity() {
     }
 
 
+    private fun addAppGridSection(panel: LinearLayout) {
+        panel.addView(TextView(this).apply {
+            text = "App-Anordnung"
+            textSize = 19f
+            setTextColor(0xFFF4F7FA.toInt())
+            setPadding(0, dp(14), 0, dp(8))
+        })
+        val columns = TextView(this).apply {
+            textSize = 14f
+            gravity = Gravity.CENTER
+            setTextColor(0xFFF4F7FA.toInt())
+            background = focusTileBackground()
+            isFocusable = true
+            isClickable = true
+            setOnFocusChangeListener { view, focused -> applyGlassFocus(view, focused) }
+            fun update() { text = "Apps pro Reihe: ${profilePrefs.getInt("app_columns", 4)}  ·  Ändern" }
+            update()
+            setOnClickListener {
+                val current = profilePrefs.getInt("app_columns", 4)
+                val next = if (current == 4) 5 else 4
+                profilePrefs.edit().putInt("app_columns", next).apply()
+                Toast.makeText(this@MainActivity, "App-Anordnung auf $next pro Reihe gesetzt. Launcher bitte neu öffnen.", Toast.LENGTH_LONG).show()
+                update()
+            }
+        }
+        panel.addView(columns, LinearLayout.LayoutParams(-1, dp(48)))
+    }
+
     private fun addSleepTimerSection(panel: LinearLayout) {
         panel.addView(TextView(this).apply {
             text = "Sleep-Timer"
             textSize = 19f
             setTextColor(0xFFF4F7FA.toInt())
-            setPadding(0, dp(8), 0, dp(8))
+            setPadding(0, dp(14), 0, dp(8))
         })
         sleepStatus = TextView(this).apply {
             textSize = 13f
             setTextColor(0xFFE0E8F0.toInt())
             setPadding(0, 0, 0, dp(10))
+            isFocusable = false
         }
         panel.addView(sleepStatus)
         val presets = listOf(1, 2, 15, 30, 45, 60, 90, 120, 150, 180, 210, 220)
-        val rows = presets.chunked(3)
-        rows.forEach { values ->
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-            }
-            values.forEach { minutes ->
-                val choice = TextView(this).apply {
-                    text = if (minutes < 15) "$minutes min · Test" else "$minutes"
-                    textSize = 12f
-                    gravity = Gravity.CENTER
-                    setTextColor(0xFFF4F7FA.toInt())
-                    background = focusTileBackground()
-                    isFocusable = true
-                    setOnClickListener {
+        val selector = TextView(this).apply {
+            text = "Zeit auswählen  ›"
+            textSize = 15f
+            gravity = Gravity.CENTER_VERTICAL
+            setTextColor(0xFFF4F7FA.toInt())
+            background = focusTileBackground()
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+            isFocusable = true
+            isClickable = true
+            setOnFocusChangeListener { view, focused -> applyGlassFocus(view, focused) }
+            setOnClickListener {
+                val labels = presets.map { if (it < 15) "$it Minute · Test" else "$it Minuten" }.toTypedArray()
+                AlertDialog.Builder(this@MainActivity)
+                    .setTitle("Sleep-Timer einstellen")
+                    .setSingleChoiceItems(labels, -1) { dialog, which ->
+                        val minutes = presets[which]
                         if (sleepTimer.start(minutes)) {
                             timerHandler.removeCallbacks(timerTicker)
                             renderSleepTimerStatus()
@@ -653,32 +688,29 @@ class MainActivity : Activity() {
                         } else {
                             Toast.makeText(this@MainActivity, "Timer konnte nicht gestartet werden", Toast.LENGTH_SHORT).show()
                         }
+                        dialog.dismiss()
                     }
-                }
-                row.addView(choice, LinearLayout.LayoutParams(0, dp(40), 1f).apply {
-                    marginEnd = dp(6)
-                })
+                    .setNegativeButton("Abbrechen", null)
+                    .show()
             }
-            panel.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(44)).apply {
-                bottomMargin = dp(5)
-            })
         }
+        panel.addView(selector, LinearLayout.LayoutParams(-1, dp(54)).apply { bottomMargin = dp(8) })
         val cancel = TextView(this).apply {
             text = "Timer abbrechen"
-            textSize = 13f
+            textSize = 14f
             gravity = Gravity.CENTER
             setTextColor(0xFFF4F7FA.toInt())
             background = focusTileBackground()
             isFocusable = true
+            isClickable = true
+            setOnFocusChangeListener { view, focused -> applyGlassFocus(view, focused) }
             setOnClickListener {
                 sleepTimer.cancel()
                 timerHandler.removeCallbacks(timerTicker)
                 renderSleepTimerStatus()
             }
         }
-        panel.addView(cancel, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(42)).apply {
-            topMargin = dp(4)
-        })
+        panel.addView(cancel, LinearLayout.LayoutParams(-1, dp(46)))
         renderSleepTimerStatus()
         if (sleepTimer.isRunning()) timerHandler.post(timerTicker)
     }
