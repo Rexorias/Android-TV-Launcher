@@ -1,6 +1,5 @@
 package de.rexorias.androidtvlauncher
 
-import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
@@ -549,7 +548,7 @@ class MainActivity : Activity() {
 
     private fun requestWatchNextPermissionIfNeeded() {
         if (Build.VERSION.SDK_INT >= 26 && !hasWatchNextPermission()) {
-            requestPermissions(arrayOf(Manifest.permission.READ_TV_LISTINGS), permissionRequest)
+            requestPermissions(arrayOf("android.permission.READ_TV_LISTINGS"), permissionRequest)
         }
     }
 
