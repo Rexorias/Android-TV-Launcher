@@ -15,7 +15,7 @@ This document separates code that is present from behavior that still needs a re
 - Animation lifecycle gating when the launcher is stopped or its wallpaper surface is hidden.
 - Performance presets Mini, Medium, Max and Custom.
 - Custom values persisted in preferences: glass opacity, app focus transitions, control-center animation, shadows and animated wallpaper toggle.
-- Glass opacity applied to focused app tiles only; unfocused tiles return to their normal appearance.
+- Glass opacity and Clear/Frosted/Crystal style applied to focused app tiles and control-center action cards; unfocused items return to their normal appearance.
 - Runtime capability snapshot for Android version, memory class and available AVC/VP9 decoders.
 - Source-aware animation gating for WebM and MP4 URLs.
 - Local video document URI persistence across launcher restarts.
@@ -23,7 +23,7 @@ This document separates code that is present from behavior that still needs a re
 
 ## Implemented but not yet fully integrated or verified
 
-- Glass opacity now controls the translucent fill and bright edge of focused app tiles. It is not applied to the wallpaper. A true live backdrop blur behind each tile is not yet implemented; the current treatment is a lightweight glass-style highlight.
+- Glass opacity controls focused app tiles and focusable control-center actions only. The wallpaper is never modified. Custom offers Clear, Frosted and Crystal glass treatments with different transparency and edge intensity. The current implementation is a glass-style translucent gradient and highlight border, not a true live backdrop blur.
 - Shadow setting is stored and editable, but no view currently consumes it.
 - Blur is represented in the effect model but no blur renderer is wired up.
 - The animation codec check is a conservative preflight only. The actual player may still reject a URL because of codec profile, server headers, redirects, TLS, range support or device firmware. The static poster fallback must be tested.
