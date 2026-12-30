@@ -14,15 +14,17 @@ data class LauncherApp(
 class AppCatalog(private val context: Context) {
     @Suppress("DEPRECATION")
     fun loadApps(): List<LauncherApp> {
-        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-        return context.packageManager.queryIntentActivities(intent, 0)
+        val pm = context.packageManager
+        val tvIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER)
+        val ordinaryIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        return (pm.queryIntentActivities(tvIntent, 0) + pm.queryIntentActivities(ordinaryIntent, 0))
             .mapNotNull { info: ResolveInfo ->
                 val activity = info.activityInfo ?: return@mapNotNull null
                 LauncherApp(
-                    title = info.loadLabel(context.packageManager)?.toString().orEmpty(),
+                    title = info.loadLabel(pm)?.toString().orEmpty(),
                     packageName = activity.packageName,
                     activityName = activity.name,
-                    icon = info.loadIcon(context.packageManager)
+                    icon = info.loadIcon(pm)
                 )
             }
             .distinctBy { it.packageName }
