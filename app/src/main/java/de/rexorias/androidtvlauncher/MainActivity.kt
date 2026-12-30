@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.Bundle
+import android.net.Uri
 import android.provider.Settings
 import android.view.Gravity
 import android.view.KeyEvent
@@ -104,13 +105,25 @@ class MainActivity : Activity() {
             gravity = Gravity.END or Gravity.CENTER_VERTICAL
             setPadding(0, dp(12), 0, dp(4))
         }
+        val clock = android.widget.TextClock(this).apply {
+            format24Hour = "HH:mm"
+            format12Hour = "h:mm a"
+            textSize = 23f
+            setTextColor(0xFFF4F7FA.toInt())
+            gravity = Gravity.CENTER
+            contentDescription = "Aktuelle Uhrzeit"
+            setPadding(dp(8), 0, dp(14), 0)
+        }
+        topBar.addView(clock, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT, dp(48)
+        ))
         val controlButton = TextView(this).apply {
-            text = "☷  Kontrollzentrum"
-            textSize = 14f
+            text = "☷"
+            textSize = 21f
             gravity = Gravity.CENTER
             setTextColor(0xFFF4F7FA.toInt())
             background = focusTileBackground()
-            setPadding(dp(18), dp(10), dp(18), dp(10))
+            setPadding(dp(14), dp(8), dp(14), dp(8))
             isFocusable = true
             isFocusableInTouchMode = true
             isClickable = true
@@ -118,9 +131,7 @@ class MainActivity : Activity() {
             setOnFocusChangeListener { view, focused -> applyGlassFocus(view, focused) }
             setOnClickListener { openControlCenter() }
         }
-        topBar.addView(controlButton, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.WRAP_CONTENT, dp(48)
-        ))
+        topBar.addView(controlButton, LinearLayout.LayoutParams(dp(48), dp(48)))
         content.addView(topBar, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, dp(58)
         ))
@@ -855,35 +866,79 @@ class MainActivity : Activity() {
         })
         val cards = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         items.forEach { item ->
-            val card = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(14), dp(12), dp(14), dp(12))
+            val card = FrameLayout(this).apply {
                 background = focusTileBackground()
                 isFocusable = true
-                contentDescription = "${item.title}, ${item.sourceName}"
+                isClickable = true
+                contentDescription = "${item.title}, ${item.sourceName}, weiterschauen"
                 setOnClickListener { watchNext.open(item) }
+                setOnFocusChangeListener { view, focused -> animateAppFocus(view, focused) }
+                clipToOutline = true
             }
-            card.addView(TextView(this).apply {
+            val poster = ImageView(this).apply {
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                setBackgroundColor(0xFF263747.toInt())
+                contentDescription = "${item.title} Titelbild"
+            }
+            card.addView(poster, FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+            ))
+            val details = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.BOTTOM
+                setPadding(dp(12), dp(28), dp(12), dp(10))
+                background = android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                    intArrayOf(0x00000000, 0xD9000000.toInt())
+                )
+            }
+            details.addView(TextView(this).apply {
                 text = item.title
-                textSize = 16f
+                textSize = 14f
                 maxLines = 2
-                setTextColor(0xFFF4F6F8.toInt())
+                setTextColor(0xFFFFFFFF.toInt())
             })
-            card.addView(TextView(this).apply {
+            details.addView(TextView(this).apply {
                 text = item.sourceName
-                textSize = 12f
-                setTextColor(0xFF9EACBA.toInt())
-                setPadding(0, dp(8), 0, 0)
+                textSize = 11f
+                maxLines = 1
+                setTextColor(0xFFD8E1EA.toInt())
+                setPadding(0, dp(4), 0, 0)
             })
-            cards.addView(card, LinearLayout.LayoutParams(dp(220), dp(112)).apply {
-                marginEnd = dp(12)
+            if (item.duration > 0L) {
+                val progress = (item.playbackPosition.toFloat() / item.duration.toFloat()).coerceIn(0f, 1f)
+                details.addView(android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+                    max = 1000
+                    this.progress = (progress * 1000).toInt()
+                    progressTintList = android.content.res.ColorStateList.valueOf(0xFFFFFFFF.toInt())
+                    progressBackgroundTintList = android.content.res.ColorStateList.valueOf(0x66FFFFFF)
+                }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(3)).apply {
+                    topMargin = dp(7)
+                })
+            }
+            card.addView(details, FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, dp(78), Gravity.BOTTOM
+            ))
+            item.posterArtUri?.let { loadWatchNextPoster(it, poster) }
+            cards.addView(card, LinearLayout.LayoutParams(dp(250), dp(142)).apply {
+                marginEnd = dp(14)
             })
         }
         continueSection.addView(HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
             addView(cards)
         })
+    }
+
+    private fun loadWatchNextPoster(uri: String, target: ImageView) {
+        Thread {
+            val bitmap = runCatching {
+                contentResolver.openInputStream(Uri.parse(uri))?.use { input ->
+                    android.graphics.BitmapFactory.decodeStream(input)
+                }
+            }.getOrNull()
+            if (bitmap != null) runOnUiThread { target.setImageBitmap(bitmap) }
+        }.start()
     }
 
     private fun requestWatchNextPermissionIfNeeded() {
