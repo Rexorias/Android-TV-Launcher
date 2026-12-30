@@ -2,6 +2,7 @@ package de.rexorias.androidtvlauncher
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -23,6 +24,8 @@ import android.widget.Toast
 class MainActivity : Activity() {
     private val catalog by lazy { AppCatalog(this) }
     private val watchNext by lazy { WatchNextRepository(this) }
+    private val wallpaperLibrary by lazy { WallpaperLibrary(this) }
+    private var wallpaperHero: ImageView? = null
     private lateinit var continueSection: LinearLayout
     private lateinit var controlPanel: LinearLayout
     private lateinit var controlScrim: View
@@ -70,12 +73,46 @@ class MainActivity : Activity() {
             setBackgroundColor(0xFF10151D.toInt())
             isFocusable = true
         }
-        content.addView(View(this).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(210)
-            )
-            setBackgroundColor(0xFF263747.toInt())
-            contentDescription = "Wallpaper"
+        val hero = FrameLayout(this).apply {
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(0xFF263747.toInt())
+                cornerRadius = dp(18).toFloat()
+            }
+        }
+        wallpaperHero = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            contentDescription = "Ausgewähltes Hintergrundbild"
+        }
+        hero.addView(wallpaperHero, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+        ))
+        val wallpaperButton = TextView(this).apply {
+            text = "Hintergrundbilder"
+            textSize = 14f
+            gravity = Gravity.CENTER
+            setTextColor(0xFFFFFFFF.toInt())
+            setPadding(dp(16), dp(10), dp(16), dp(10))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = dp(12).toFloat()
+                setColor(0xCC17212B.toInt())
+                setStroke(dp(1), 0x668FA6BA)
+            }
+            isFocusable = true
+            isClickable = true
+            contentDescription = "Hintergrundbild-Bibliothek öffnen"
+            setOnClickListener { showWallpaperLibrary() }
+        }
+        hero.addView(wallpaperButton, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.WRAP_CONTENT, dp(46), Gravity.BOTTOM or Gravity.END
+        ).apply {
+            marginEnd = dp(18)
+            bottomMargin = dp(16)
+        })
+        content.addView(hero, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(230)
+        ).apply {
+            topMargin = dp(18)
+            bottomMargin = dp(4)
         })
 
         catalog.loadApps().chunked(4).forEach { rowApps ->
@@ -153,7 +190,106 @@ class MainActivity : Activity() {
         })
 
         setContentView(root)
+        loadSelectedWallpaper()
         renderContinueWatching()
+    }
+
+
+    private fun loadSelectedWallpaper() {
+        val url = wallpaperLibrary.selectedUrl() ?: return
+        wallpaperLibrary.loadBitmap(url) { bitmap ->
+            runOnUiThread {
+                if (bitmap != null) wallpaperHero?.setImageBitmap(bitmap)
+            }
+        }
+    }
+
+    private fun showWallpaperLibrary() {
+        val progress = TextView(this).apply {
+            text = "Bildbibliothek wird geladen …"
+            textSize = 16f
+            setTextColor(0xFFE8EDF3.toInt())
+            setPadding(dp(24), dp(24), dp(24), dp(24))
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Hintergrundbilder")
+            .setView(progress)
+            .setNegativeButton("Schließen", null)
+            .create()
+        dialog.show()
+        wallpaperLibrary.loadCatalog { result ->
+            runOnUiThread {
+                if (!dialog.isShowing) return@runOnUiThread
+                result.onSuccess { wallpapers ->
+                    if (wallpapers.isEmpty()) {
+                        progress.text = "Aktuell wurden keine Bilder gefunden."
+                        return@onSuccess
+                    }
+                    val list = LinearLayout(this).apply {
+                        orientation = LinearLayout.VERTICAL
+                        setPadding(dp(12), dp(8), dp(12), dp(8))
+                    }
+                    wallpapers.forEach { wallpaper ->
+                        val item = LinearLayout(this).apply {
+                            orientation = LinearLayout.HORIZONTAL
+                            gravity = Gravity.CENTER_VERTICAL
+                            setPadding(dp(8), dp(8), dp(8), dp(8))
+                            background = focusTileBackground()
+                            isFocusable = true
+                            isClickable = true
+                        }
+                        val preview = ImageView(this).apply {
+                            scaleType = ImageView.ScaleType.CENTER_CROP
+                            contentDescription = wallpaper.title
+                        }
+                        item.addView(preview, LinearLayout.LayoutParams(dp(150), dp(92)).apply {
+                            marginEnd = dp(12)
+                        })
+                        val details = LinearLayout(this).apply {
+                            orientation = LinearLayout.VERTICAL
+                            gravity = Gravity.CENTER_VERTICAL
+                        }
+                        details.addView(TextView(this).apply {
+                            text = wallpaper.title
+                            textSize = 14f
+                            maxLines = 2
+                            setTextColor(0xFFF4F7FA.toInt())
+                        })
+                        details.addView(TextView(this).apply {
+                            text = "${wallpaper.artist}\n${wallpaper.license}"
+                            textSize = 11f
+                            maxLines = 3
+                            setTextColor(0xFFB7C4D0.toInt())
+                            setPadding(0, dp(5), 0, 0)
+                        })
+                        item.addView(details, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+                        item.setOnClickListener {
+                            wallpaperLibrary.select(wallpaper)
+                            wallpaperLibrary.loadBitmap(wallpaper.thumbnailUrl) { bitmap ->
+                                runOnUiThread {
+                                    if (bitmap != null) wallpaperHero?.setImageBitmap(bitmap)
+                                }
+                            }
+                            dialog.dismiss()
+                            Toast.makeText(this, "Hintergrundbild übernommen", Toast.LENGTH_SHORT).show()
+                        }
+                        list.addView(item, LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT, dp(112)
+                        ).apply { bottomMargin = dp(8) })
+                        wallpaperLibrary.loadBitmap(wallpaper.thumbnailUrl) { bitmap ->
+                            runOnUiThread { if (bitmap != null) preview.setImageBitmap(bitmap) }
+                        }
+                    }
+                    val scroll = ScrollView(this).apply {
+                        isVerticalScrollBarEnabled = true
+                        addView(list)
+                    }
+                    dialog.setView(scroll)
+                }.onFailure { error ->
+                    progress.text = "Die Bildbibliothek konnte nicht geladen werden. Bitte Netzwerkverbindung prüfen.\n\n${error.localizedMessage ?: "Unbekannter Fehler"}"
+                }
+            }
+        }
     }
 
     private fun buildControlCenter(): LinearLayout {
