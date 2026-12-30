@@ -89,7 +89,30 @@ class MainActivity : Activity() {
             if (controlCenterOpen) closeControlCenter() else openControlCenter()
             return true
         }
+        if (controlCenterOpen && event.action == KeyEvent.ACTION_DOWN) {
+            val direction = when (event.keyCode) {
+                KeyEvent.KEYCODE_DPAD_LEFT -> View.FOCUS_LEFT
+                KeyEvent.KEYCODE_DPAD_RIGHT -> View.FOCUS_RIGHT
+                KeyEvent.KEYCODE_DPAD_UP -> View.FOCUS_UP
+                KeyEvent.KEYCODE_DPAD_DOWN -> View.FOCUS_DOWN
+                else -> -1
+            }
+            if (direction != -1) {
+                val focused = currentFocus
+                val next = focused?.focusSearch(direction)
+                if (next == null || !isInsideControlCenter(next)) return true
+            }
+        }
         return super.dispatchKeyEvent(event)
+    }
+
+    private fun isInsideControlCenter(view: View): Boolean {
+        var current: android.view.ViewParent? = view.parent
+        while (current is View) {
+            if (current === controlScroll) return true
+            current = current.parent
+        }
+        return false
     }
 
     private fun renderHome() {
@@ -178,7 +201,7 @@ class MainActivity : Activity() {
                 weightSum = appColumns.toFloat()
                 setPadding(0, dp(12), 0, dp(4))
             }
-            rowApps.forEach { app ->
+            rowApps.forEachIndexed { appIndex, app ->
                 val tile = ImageView(this).apply {
                     setImageDrawable(app.banner ?: app.icon)
                     scaleType = ImageView.ScaleType.FIT_CENTER
@@ -198,7 +221,7 @@ class MainActivity : Activity() {
                     }
                 }
                 row.addView(tile, LinearLayout.LayoutParams(0, dp(94), 1f).apply {
-                    marginEnd = dp(12)
+                    if (appIndex < rowApps.lastIndex) marginEnd = dp(12)
                 })
             }
             repeat(appColumns - rowApps.size) {
@@ -456,6 +479,9 @@ class MainActivity : Activity() {
         val opacityLabel = TextView(this).apply { setTextColor(0xFFB7C4D0.toInt()); textSize = 12f }
         val opacity = android.widget.SeekBar(this).apply {
             max = 100
+            isFocusable = true
+            isFocusableInTouchMode = true
+            descendantFocusability = ViewGroup.FOCUS_BEFORE_DESCENDANTS
             progress = customProfile().glassOpacity
             setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(seekBar: android.widget.SeekBar?, value: Int, fromUser: Boolean) {
@@ -581,22 +607,25 @@ class MainActivity : Activity() {
         })
         panel.addView(header)
         panel.addView(TextView(this).apply {
-            text = "Schnellzugriff auf die Geräteeinstellungen"
+            text = "Gerätezugriff und Launcher-Steuerung"
             textSize = 13f
             setTextColor(0xFF9EACBA.toInt())
             setPadding(0, dp(6), 0, dp(18))
         })
-        addControlAction(panel, "WLAN & Netzwerk", "Verbindung und Netzwerke verwalten", Settings.ACTION_WIFI_SETTINGS)
-        addControlAction(panel, "Bild & Anzeige", "Bildmodus und Anzeigeeinstellungen", Settings.ACTION_DISPLAY_SETTINGS)
-        addControlAction(panel, "Ton", "Audioausgabe und Toneinstellungen", Settings.ACTION_SOUND_SETTINGS)
-        addControlAction(panel, "Hintergrundbild", "Bildbibliothek und eigenes Foto auswählen", "launcher.wallpaper")
+        addControlTileGrid(panel)
+        panel.addView(TextView(this).apply {
+            text = "Deine Launcher-Einstellungen"
+            textSize = 17f
+            setTextColor(0xFFF4F7FA.toInt())
+            setPadding(0, dp(18), 0, dp(8))
+        })
         addHiddenAppsSection(panel)
         addAppGridSection(panel)
         addSleepTimerSection(panel)
         addWallpaperPerformanceSection(panel)
         addControlAction(panel, "Alle Einstellungen", "Systemeinstellungen des Fernsehers öffnen", Settings.ACTION_SETTINGS)
         panel.addView(TextView(this).apply {
-            text = "Direkte Schalter für WLAN, Lautstärke und Standby hängen vom TV-Hersteller und dessen Freigaben ab."
+            text = "Änderungen an Systemfunktionen werden nur angeboten, wenn der Fernseher sie unterstützt."
             textSize = 12f
             setTextColor(0xFF9EACBA.toInt())
             setPadding(0, dp(18), 0, 0)
@@ -617,6 +646,52 @@ class MainActivity : Activity() {
         return panel
     }
 
+
+    private fun addControlTileGrid(panel: LinearLayout) {
+        val entries = listOf(
+            Triple("WLAN & Netzwerk", "Verbindung verwalten", Settings.ACTION_WIFI_SETTINGS),
+            Triple("Bild & Anzeige", "Anzeigeeinstellungen", Settings.ACTION_DISPLAY_SETTINGS),
+            Triple("Ton", "Audioausgabe", Settings.ACTION_SOUND_SETTINGS),
+            Triple("Hintergrundbild", "Bild auswählen und verwalten", "launcher.wallpaper")
+        )
+        entries.chunked(2).forEach { pair ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            pair.forEachIndexed { index, entry ->
+                val tile = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dp(16), dp(12), dp(12), dp(12))
+                    background = focusTileBackground()
+                    isFocusable = true
+                    isClickable = true
+                    setOnClickListener { openSystemSettings(entry.third) }
+                    setOnFocusChangeListener { view, focused -> applyGlassFocus(view, focused) }
+                    addView(TextView(this@MainActivity).apply {
+                        text = entry.first
+                        textSize = 15f
+                        setTextColor(0xFFF4F7FA.toInt())
+                        maxLines = 1
+                    })
+                    addView(TextView(this@MainActivity).apply {
+                        text = entry.second
+                        textSize = 11f
+                        setTextColor(0xFFB7C4D0.toInt())
+                        setPadding(0, dp(4), 0, 0)
+                        maxLines = 1
+                    })
+                }
+                row.addView(tile, LinearLayout.LayoutParams(0, dp(66), 1f).apply {
+                    if (index == 0) marginEnd = dp(10)
+                })
+            }
+            panel.addView(row, LinearLayout.LayoutParams(-1, dp(66)).apply {
+                bottomMargin = dp(10)
+            })
+        }
+    }
 
     private fun addAppGridSection(panel: LinearLayout) {
         panel.addView(TextView(this).apply {
