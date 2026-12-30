@@ -155,9 +155,6 @@ class MainActivity : Activity() {
             setOnClickListener { openControlCenter() }
         }
         topBar.addView(controlButton, LinearLayout.LayoutParams(dp(48), dp(48)))
-        content.addView(topBar, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, dp(58)
-        ))
         val hero = FrameLayout(this).apply {
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(0xFF263747.toInt())
@@ -172,6 +169,9 @@ class MainActivity : Activity() {
         }
         hero.addView(wallpaperHero, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+        ))
+        hero.addView(topBar, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, dp(58), Gravity.TOP
         ))
         hero.addView(View(this).apply {
             isClickable = false
