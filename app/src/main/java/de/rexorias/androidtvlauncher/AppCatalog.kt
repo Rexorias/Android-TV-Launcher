@@ -3,12 +3,14 @@ package de.rexorias.androidtvlauncher
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ResolveInfo
+import android.graphics.drawable.Drawable
 
 data class LauncherApp(
     val title: String,
     val packageName: String,
     val activityName: String,
-    val icon: android.graphics.drawable.Drawable
+    val icon: Drawable,
+    val banner: Drawable?
 )
 
 class AppCatalog(private val context: Context) {
@@ -20,11 +22,19 @@ class AppCatalog(private val context: Context) {
         return (pm.queryIntentActivities(tvIntent, 0) + pm.queryIntentActivities(ordinaryIntent, 0))
             .mapNotNull { info: ResolveInfo ->
                 val activity = info.activityInfo ?: return@mapNotNull null
+                val banner = try {
+                    info.loadBanner(pm)
+                        ?: activity.loadBanner(pm)
+                        ?: activity.applicationInfo.loadBanner(pm)
+                } catch (_: Exception) {
+                    null
+                }
                 LauncherApp(
                     title = info.loadLabel(pm)?.toString().orEmpty(),
                     packageName = activity.packageName,
                     activityName = activity.name,
-                    icon = info.loadIcon(pm)
+                    icon = info.loadIcon(pm),
+                    banner = banner
                 )
             }
             .distinctBy { it.packageName }
