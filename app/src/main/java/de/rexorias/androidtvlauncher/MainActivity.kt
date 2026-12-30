@@ -171,9 +171,7 @@ class MainActivity : Activity() {
         addControlAction(panel, "WLAN & Netzwerk", "Verbindung und Netzwerke verwalten", Settings.ACTION_WIFI_SETTINGS)
         addControlAction(panel, "Bild & Anzeige", "Bildmodus und Anzeigeeinstellungen", Settings.ACTION_DISPLAY_SETTINGS)
         addControlAction(panel, "Ton", "Audioausgabe und Toneinstellungen", Settings.ACTION_SOUND_SETTINGS)
-        if (Build.VERSION.SDK_INT >= 23) {
-            addControlAction(panel, "Ruhemodus", "Nicht-stören-Einstellungen öffnen", Settings.ACTION_ZEN_MODE_SETTINGS)
-        }
+        addSleepTimerSection(panel)
         addControlAction(panel, "Alle Einstellungen", "Systemeinstellungen des Fernsehers öffnen", Settings.ACTION_SETTINGS)
         panel.addView(TextView(this).apply {
             text = "Direkte Schalter für WLAN, Lautstärke und Standby hängen vom TV-Hersteller und dessen Freigaben ab."
@@ -195,6 +193,53 @@ class MainActivity : Activity() {
             topMargin = dp(20)
         })
         return panel
+    }
+
+
+    private fun addSleepTimerSection(panel: LinearLayout) {
+        panel.addView(TextView(this).apply {
+            text = "Sleep-Timer"
+            textSize = 19f
+            setTextColor(0xFFF4F7FA.toInt())
+            setPadding(0, dp(8), 0, dp(10))
+        })
+        panel.addView(TextView(this).apply {
+            text = "Timer des Launchers. Das automatische Ausschalten und das Auslesen des TV-eigenen Timers benötigen eine unterstützte Hersteller-Schnittstelle."
+            textSize = 11f
+            setTextColor(0xFF9EACBA.toInt())
+            setPadding(0, 0, 0, dp(10))
+        })
+        val choices = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        listOf(15, 30, 45, 60).forEach { minutes ->
+            val choice = TextView(this).apply {
+                text = "$minutes"
+                textSize = 14f
+                gravity = Gravity.CENTER
+                setTextColor(0xFFF4F7FA.toInt())
+                background = focusTileBackground()
+                isFocusable = true
+                setOnClickListener {
+                    Toast.makeText(
+                        this@MainActivity,
+                        "Sleep-Timer für $minutes Minuten ausgewählt. TV-Abschaltung ist auf diesem Gerät noch nicht angebunden.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
+            choices.addView(choice, LinearLayout.LayoutParams(0, dp(44), 1f).apply {
+                marginEnd = dp(6)
+            })
+        }
+        panel.addView(choices)
+        panel.addView(TextView(this).apply {
+            text = "Minuten · Timer-Auswahl als erster UI-Schritt"
+            textSize = 10f
+            setTextColor(0xFF9EACBA.toInt())
+            setPadding(0, dp(5), 0, dp(8))
+        })
     }
 
     private fun addControlAction(panel: LinearLayout, title: String, detail: String, action: String) {
