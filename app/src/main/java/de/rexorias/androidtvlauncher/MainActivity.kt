@@ -268,7 +268,7 @@ class MainActivity : Activity() {
                         item.addView(details, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
                         item.setOnClickListener {
                             wallpaperLibrary.select(wallpaper)
-                            wallpaperLibrary.loadBitmap(wallpaper.thumbnailUrl) { bitmap ->
+                            wallpaperLibrary.loadBitmap(wallpaper.imageUrl) { bitmap ->
                                 runOnUiThread {
                                     if (bitmap != null) wallpaperHero?.setImageBitmap(bitmap)
                                 }
@@ -279,7 +279,7 @@ class MainActivity : Activity() {
                         list.addView(item, LinearLayout.LayoutParams(
                             LinearLayout.LayoutParams.MATCH_PARENT, dp(112)
                         ).apply { bottomMargin = dp(8) })
-                        wallpaperLibrary.loadBitmap(wallpaper.thumbnailUrl) { bitmap ->
+                        wallpaperLibrary.loadBitmap(wallpaper.thumbnailUrl, maxWidth = 360) { bitmap ->
                             runOnUiThread { if (bitmap != null) preview.setImageBitmap(bitmap) }
                         }
                     }
