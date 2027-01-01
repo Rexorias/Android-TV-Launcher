@@ -725,7 +725,7 @@ class MainActivity : Activity() {
             Triple("WLAN & Netzwerk", "Verbindung verwalten", Settings.ACTION_WIFI_SETTINGS),
             Triple("Bluetooth", "Geräte verbinden", Settings.ACTION_BLUETOOTH_SETTINGS),
             Triple("Ton", "Audioausgabe", "launcher.audio_output"),
-            Triple("Bild", "Bild- und Anzeigeoptionen", Settings.ACTION_DISPLAY_SETTINGS),
+            Triple("Anzeige", "Android-Anzeigeeinstellungen", Settings.ACTION_DISPLAY_SETTINGS),
             Triple("Hintergrundbild", "Bild auswählen und verwalten", "launcher.wallpaper"),
             Triple("Sleep-Timer", "15 Minuten starten", "launcher.sleep_cycle")
         )
