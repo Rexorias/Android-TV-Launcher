@@ -383,15 +383,31 @@ class MainActivity : Activity() {
 
     private fun chooseWallpaperSource() {
         val sources = wallpaperLibrary.availableSources()
+        val staticSources = sources.filter { it.id != "animated_cc0" }
+        val ambientSource = sources.firstOrNull { it.id == "animated_cc0" }
+        val sections = arrayOf(
+            "Statische Hintergründe  ·  Fotos und Kunst",
+            "Ambient Studio  ·  Bewegte Welten",
+            "Eigenes Foto vom Handy importieren"
+        )
         AlertDialog.Builder(this)
-            .setTitle("Bildquelle auswählen")
-            .setItems((sources.map { it.name + " · " + it.description } + "Eigenes Foto vom Handy per QR importieren").toTypedArray()) { _, index ->
-                if (index == sources.size) startPhonePhotoImport() else {
-                    val source = sources[index]
-                    showWallpaperLibrary(source.id, source.name)
+            .setTitle("Hintergrundwelt")
+            .setItems(sections) { _, selected ->
+                when (selected) {
+                    0 -> AlertDialog.Builder(this)
+                        .setTitle("Statische Hintergründe")
+                        .setItems(staticSources.map { it.name + "  ·  " + it.description }.toTypedArray()) { _, index ->
+                            val source = staticSources[index]
+                            showWallpaperLibrary(source.id, source.name)
+                        }
+                        .setNegativeButton("Zurück", null)
+                        .show()
+                    1 -> ambientSource?.let { showWallpaperLibrary(it.id, "Ambient Studio") }
+                        ?: Toast.makeText(this, "Ambient Studio ist momentan nicht verfügbar", Toast.LENGTH_LONG).show()
+                    2 -> startPhonePhotoImport()
                 }
             }
-            .setNegativeButton("Abbrechen", null)
+            .setNegativeButton("Schließen", null)
             .show()
     }
 
