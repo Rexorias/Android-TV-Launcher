@@ -8,6 +8,7 @@
     <queries>
         <package android:name="com.sony.dtv.configsettings"/>
         <package android:name="com.sony.dtv.audiooutput"/>
+        <package android:name="com.android.tv.settings"/>
         <intent>
             <action android:name="android.intent.action.MAIN"/>
             <category android:name="android.intent.category.LEANBACK_LAUNCHER"/>
