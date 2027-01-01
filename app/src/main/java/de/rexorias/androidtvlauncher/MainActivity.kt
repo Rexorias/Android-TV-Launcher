@@ -279,17 +279,23 @@ class MainActivity : Activity() {
 
 
     private fun loadSelectedWallpaper() {
+        val videoUrl = profilePrefs.getString("local_video_uri", null) ?: wallpaperLibrary.selectedVideoUrl()
+        wallpaperHero?.setAnimatedSource(videoUrl?.let(android.net.Uri::parse))
+        applyWallpaperProfile()
+
         val personalPath = profilePrefs.getString("personal_wallpaper_path", null)
         if (!personalPath.isNullOrBlank()) {
             val personal = android.graphics.BitmapFactory.decodeFile(personalPath)
-            if (personal != null) { wallpaperHero?.setPoster(personal); wallpaperHero?.setAnimatedSource(null); return }
+            if (personal != null) {
+                wallpaperHero?.setPoster(personal)
+                return
+            }
         }
+
         val url = wallpaperLibrary.selectedUrl() ?: return
         wallpaperLibrary.loadBitmap(url) { bitmap ->
             runOnUiThread {
                 if (bitmap != null) wallpaperHero?.setPoster(bitmap)
-                val videoUrl = profilePrefs.getString("local_video_uri", null) ?: wallpaperLibrary.selectedVideoUrl()
-                videoUrl?.let { wallpaperHero?.setAnimatedSource(android.net.Uri.parse(it)); applyWallpaperProfile() }
             }
         }
     }
@@ -425,19 +431,14 @@ class MainActivity : Activity() {
                         item.addView(details, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
                         item.setOnClickListener {
                             progress.text = "Hintergrund wird übernommen …"
+                            wallpaperLibrary.select(wallpaper)
+                            profilePrefs.edit().remove("personal_wallpaper_path").remove("local_video_uri").apply()
+                            wallpaperHero?.setAnimatedSource(wallpaper.videoUrl?.let(android.net.Uri::parse))
+                            applyWallpaperProfile()
+                            dialog.dismiss()
+                            Toast.makeText(this, "Hintergrundbild übernommen", Toast.LENGTH_SHORT).show()
                             wallpaperLibrary.loadBitmap(wallpaper.imageUrl) { bitmap ->
-                                runOnUiThread {
-                                    if (bitmap == null) {
-                                        progress.text = "Das Bild konnte nicht geladen werden. Bitte ein anderes Motiv versuchen."
-                                        return@runOnUiThread
-                                    }
-                                    wallpaperLibrary.select(wallpaper)
-                                    wallpaperHero?.setPoster(bitmap)
-                                    wallpaperHero?.setAnimatedSource(wallpaper.videoUrl?.let(android.net.Uri::parse))
-                                    applyWallpaperProfile()
-                                    dialog.dismiss()
-                                    Toast.makeText(this, "Hintergrundbild übernommen", Toast.LENGTH_SHORT).show()
-                                }
+                                if (bitmap != null) runOnUiThread { wallpaperHero?.setPoster(bitmap) }
                             }
                         }
                         list.addView(item, LinearLayout.LayoutParams(
@@ -576,7 +577,7 @@ class MainActivity : Activity() {
         if (requestCode == animationPickerRequest && resultCode == RESULT_OK) {
             val uri = data?.data ?: return
             try { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Exception) { }
-            profilePrefs.edit().putString("local_video_uri", uri.toString()).apply()
+            profilePrefs.edit().putString("local_video_uri", uri.toString()).remove("personal_wallpaper_path").apply()
             wallpaperHero?.setAnimatedSource(uri)
             applyWallpaperProfile()
             Toast.makeText(this, "Animierter Hintergrund ausgewählt", Toast.LENGTH_SHORT).show()
