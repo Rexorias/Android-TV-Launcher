@@ -22,6 +22,8 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import java.io.File
+import java.security.MessageDigest
 import android.graphics.Bitmap
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
@@ -1471,21 +1473,49 @@ class MainActivity : Activity() {
         target.tag = uri
         Thread {
             val bitmap = runCatching {
-                val parsed = Uri.parse(uri)
-                val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                contentResolver.openInputStream(parsed)?.use { input ->
-                    android.graphics.BitmapFactory.decodeStream(input, null, bounds)
+                val digest = MessageDigest.getInstance("SHA-256")
+                    .digest(uri.toByteArray(Charsets.UTF_8))
+                    .joinToString("") { "%02x".format(it) }
+                val cacheDir = File(cacheDir, "watch-next-posters").apply { mkdirs() }
+                val cached = File(cacheDir, "$digest.poster")
+                if (!cached.isFile || cached.length() == 0L) {
+                    val temporary = File(cacheDir, "$digest.part")
+                    try {
+                        contentResolver.openInputStream(Uri.parse(uri))?.use { input ->
+                            temporary.outputStream().buffered().use { output -> input.copyTo(output) }
+                        } ?: throw IllegalStateException("Poster-Quelle nicht lesbar")
+                        if (!temporary.renameTo(cached)) {
+                            temporary.copyTo(cached, overwrite = true)
+                            temporary.delete()
+                        }
+                    } finally {
+                        if (temporary.exists()) temporary.delete()
+                    }
                 }
-                if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@runCatching null
+                val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                android.graphics.BitmapFactory.decodeFile(cached.absolutePath, bounds)
+                if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+                    cached.delete()
+                    return@runCatching null
+                }
                 var sample = 1
                 while (bounds.outWidth / sample > 760 || bounds.outHeight / sample > 440) sample *= 2
                 val options = android.graphics.BitmapFactory.Options().apply {
                     inSampleSize = sample
                     inPreferredConfig = Bitmap.Config.RGB_565
                 }
-                contentResolver.openInputStream(parsed)?.use { input ->
-                    android.graphics.BitmapFactory.decodeStream(input, null, options)
-                }
+                val decoded = android.graphics.BitmapFactory.decodeFile(cached.absolutePath, options)
+                cacheDir.listFiles()?.filter { it.isFile && it.name.endsWith(".poster") }
+                    ?.sortedBy { it.lastModified() }
+                    ?.let { files ->
+                        var total = files.sumOf { it.length() }
+                        for (file in files) {
+                            if (total <= 64L * 1024L * 1024L) break
+                            val length = file.length()
+                            if (file.delete()) total -= length
+                        }
+                    }
+                decoded
             }.getOrNull()
             if (bitmap != null) runOnUiThread {
                 if (target.tag == uri) target.setImageBitmap(bitmap)
