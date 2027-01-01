@@ -297,7 +297,7 @@ class MainActivity : Activity() {
         }
 
         val url = wallpaperLibrary.selectedUrl() ?: return
-        wallpaperLibrary.loadBitmap(url) { bitmap ->
+        wallpaperLibrary.loadBitmap(url, maxWidth = 3840) { bitmap ->
             runOnUiThread {
                 if (bitmap != null) wallpaperHero?.setPoster(bitmap)
             }
@@ -441,7 +441,7 @@ class MainActivity : Activity() {
                             applyWallpaperProfile()
                             dialog.dismiss()
                             Toast.makeText(this, "Hintergrundbild übernommen", Toast.LENGTH_SHORT).show()
-                            wallpaperLibrary.loadBitmap(wallpaper.imageUrl) { bitmap ->
+                            wallpaperLibrary.loadBitmap(wallpaper.imageUrl, maxWidth = 3840) { bitmap ->
                                 if (bitmap != null) runOnUiThread { wallpaperHero?.setPoster(bitmap) }
                             }
                         }
