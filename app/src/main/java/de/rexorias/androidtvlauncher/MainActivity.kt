@@ -528,14 +528,24 @@ class MainActivity : Activity() {
                         item.addView(details, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
                         item.setOnClickListener {
                             progress.text = "Hintergrund wird übernommen …"
-                            wallpaperLibrary.select(wallpaper)
-                            profilePrefs.edit().remove("personal_wallpaper_path").remove("local_video_uri").apply()
-                            wallpaperHero?.setAnimatedSource(wallpaper.videoUrl?.let(android.net.Uri::parse))
-                            applyWallpaperProfile()
-                            dialog.dismiss()
-                            Toast.makeText(this, "Hintergrundbild übernommen", Toast.LENGTH_SHORT).show()
-                            wallpaperLibrary.loadBitmap(wallpaper.imageUrl, maxWidth = 3840) { bitmap ->
-                                if (bitmap != null) runOnUiThread { wallpaperHero?.setPoster(bitmap) }
+                            progress.text = "Bild wird geladen …"
+                            item.isEnabled = false
+                            wallpaperLibrary.loadBitmap(wallpaper.imageUrl, maxWidth = 1920) { bitmap ->
+                                runOnUiThread {
+                                    if (!dialog.isShowing) return@runOnUiThread
+                                    if (bitmap == null) {
+                                        progress.text = "Das Bild konnte nicht geladen werden. Bitte ein anderes Motiv versuchen."
+                                        item.isEnabled = true
+                                    } else {
+                                        wallpaperLibrary.select(wallpaper)
+                                        profilePrefs.edit().remove("personal_wallpaper_path").remove("local_video_uri").apply()
+                                        wallpaperHero?.setPoster(bitmap)
+                                        wallpaperHero?.setAnimatedSource(wallpaper.videoUrl?.let(android.net.Uri::parse))
+                                        applyWallpaperProfile()
+                                        dialog.dismiss()
+                                        Toast.makeText(this, "Hintergrundbild übernommen", Toast.LENGTH_SHORT).show()
+                                    }
+                                }
                             }
                         }
                         list.addView(item, LinearLayout.LayoutParams(
@@ -1109,12 +1119,16 @@ class MainActivity : Activity() {
             if (action == "launcher.audio_output") {
                 val candidates = listOf(
                     Intent().setClassName(
-                        "com.android.tv.settings",
-                        "com.sony.dtv.settings.sound.SpeakerDialogActivity"
+                        "com.sony.dtv.audiooutput",
+                        "com.sony.dtv.audiooutput.AudioOutputActivity"
                     ),
                     Intent().setClassName(
                         "com.sony.dtv.configsettings",
                         "com.sony.dtv.configsettings.SoundSettingActivity"
+                    ),
+                    Intent().setClassName(
+                        "com.android.tv.settings",
+                        "com.sony.dtv.settings.sound.SpeakerDialogActivity"
                     )
                 )
                 val audioOutputIntent = candidates.firstOrNull { it.resolveActivity(packageManager) != null }
@@ -1463,13 +1477,29 @@ class MainActivity : Activity() {
     }
 
     private fun loadWatchNextPoster(uri: String, target: ImageView) {
+        target.tag = uri
         Thread {
             val bitmap = runCatching {
-                contentResolver.openInputStream(Uri.parse(uri))?.use { input ->
-                    android.graphics.BitmapFactory.decodeStream(input)
+                val parsed = Uri.parse(uri)
+                val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                contentResolver.openInputStream(parsed)?.use { input ->
+                    android.graphics.BitmapFactory.decodeStream(input, null, bounds)
+                }
+                if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@runCatching null
+                var sample = 1
+                while (bounds.outWidth / sample > 760 || bounds.outHeight / sample > 440) sample *= 2
+                val options = android.graphics.BitmapFactory.Options().apply {
+                    inSampleSize = sample
+                    inPreferredConfig = Bitmap.Config.RGB_565
+                }
+                contentResolver.openInputStream(parsed)?.use { input ->
+                    android.graphics.BitmapFactory.decodeStream(input, null, options)
                 }
             }.getOrNull()
-            if (bitmap != null) runOnUiThread { target.setImageBitmap(bitmap) }
+            if (bitmap != null) runOnUiThread {
+                if (target.tag == uri) target.setImageBitmap(bitmap)
+                else bitmap.recycle()
+            }
         }.start()
     }
 
