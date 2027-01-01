@@ -279,17 +279,18 @@ class MainActivity : Activity() {
 
 
     private fun loadSelectedWallpaper() {
-        val videoUrl = profilePrefs.getString("local_video_uri", null) ?: wallpaperLibrary.selectedVideoUrl()
+        val personalPath = profilePrefs.getString("personal_wallpaper_path", null)
+        val personalBitmap = personalPath?.takeIf { it.isNotBlank() }?.let {
+            android.graphics.BitmapFactory.decodeFile(it)
+        }
+        val videoUrl = profilePrefs.getString("local_video_uri", null)
+            ?: if (personalBitmap == null) wallpaperLibrary.selectedVideoUrl() else null
         wallpaperHero?.setAnimatedSource(videoUrl?.let(android.net.Uri::parse))
         applyWallpaperProfile()
 
-        val personalPath = profilePrefs.getString("personal_wallpaper_path", null)
-        if (!personalPath.isNullOrBlank()) {
-            val personal = android.graphics.BitmapFactory.decodeFile(personalPath)
-            if (personal != null) {
-                wallpaperHero?.setPoster(personal)
-                return
-            }
+        if (personalBitmap != null) {
+            wallpaperHero?.setPoster(personalBitmap)
+            return
         }
 
         val url = wallpaperLibrary.selectedUrl() ?: return
