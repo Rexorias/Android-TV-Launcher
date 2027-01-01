@@ -1117,13 +1117,12 @@ class MainActivity : Activity() {
         }
         try {
             if (action == "launcher.audio_output") {
+                // Sony's dedicated Audioausgabe entry is a separate package.
+                // Do not fall back to configsettings.SoundSettingActivity: that opens
+                // the general sound-settings panel, not the output-device selector.
                 val audioOutputIntent =
                     packageManager.getLeanbackLaunchIntentForPackage("com.sony.dtv.audiooutput")
                         ?: packageManager.getLaunchIntentForPackage("com.sony.dtv.audiooutput")
-                        ?: Intent().setClassName(
-                            "com.sony.dtv.configsettings",
-                            "com.sony.dtv.configsettings.SoundSettingActivity"
-                        ).takeIf { it.resolveActivity(packageManager) != null }
                         ?: throw IllegalStateException("Sony-Audioausgabe-Einstieg nicht verfügbar")
                 startActivity(audioOutputIntent)
             } else {
