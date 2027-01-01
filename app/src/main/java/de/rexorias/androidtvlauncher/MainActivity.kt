@@ -185,6 +185,9 @@ class MainActivity : Activity() {
         content.addView(hero, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, dp(460)
         ).apply {
+            // Wallpaper is full-bleed; app rows keep their normal side padding.
+            marginStart = -dp(24)
+            marginEnd = -dp(24)
             topMargin = dp(8)
             bottomMargin = dp(8)
         })
