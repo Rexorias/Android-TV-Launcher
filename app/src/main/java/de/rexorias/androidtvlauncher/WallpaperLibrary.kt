@@ -7,6 +7,8 @@ import android.net.Uri
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.io.File
+import java.security.MessageDigest
 import java.util.concurrent.Executors
 
 data class WallpaperSource(val id: String, val name: String, val description: String)
@@ -165,16 +167,68 @@ class WallpaperLibrary(context: Context) {
     fun loadBitmap(url: String, maxWidth: Int = 1920, onResult: (Bitmap?) -> Unit) {
         executor.execute {
             val bitmap = try {
+                val cachedFile = wallpaperCacheFile(url)
+                if (!cachedFile.isFile || cachedFile.length() == 0L) {
+                    downloadToCache(url, cachedFile)
+                }
                 val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                openConnection(url).inputStream.use { BitmapFactory.decodeStream(it, null, bounds) }
-                var sampleSize = 1
-                while (bounds.outWidth / sampleSize > maxWidth) sampleSize *= 2
-                val options = BitmapFactory.Options().apply { inSampleSize = sampleSize }
-                openConnection(url).inputStream.use { BitmapFactory.decodeStream(it, null, options) }
+                BitmapFactory.decodeFile(cachedFile.absolutePath, bounds)
+                if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+                    cachedFile.delete()
+                    null
+                } else {
+                    var sampleSize = 1
+                    while (bounds.outWidth / sampleSize > maxWidth) sampleSize *= 2
+                    val options = BitmapFactory.Options().apply {
+                        inSampleSize = sampleSize
+                        inPreferredConfig = Bitmap.Config.RGB_565
+                    }
+                    BitmapFactory.decodeFile(cachedFile.absolutePath, options)
+                }
             } catch (_: Exception) {
                 null
             }
             onResult(bitmap)
+        }
+    }
+
+    private fun wallpaperCacheFile(url: String): File {
+        val digest = MessageDigest.getInstance("SHA-256")
+            .digest(url.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+        val directory = File(appContext.cacheDir, "wallpaper-images")
+        if (!directory.exists()) directory.mkdirs()
+        return File(directory, "$digest.image")
+    }
+
+    private fun downloadToCache(url: String, destination: File) {
+        val temporary = File(destination.parentFile, destination.name + ".part")
+        val connection = openConnection(url)
+        try {
+            val status = connection.responseCode
+            if (status !in 200..299) throw IllegalStateException("Wallpaper-Server antwortet mit HTTP $status")
+            connection.inputStream.use { input ->
+                temporary.outputStream().buffered().use { output -> input.copyTo(output) }
+            }
+            if (!temporary.renameTo(destination)) {
+                temporary.copyTo(destination, overwrite = true)
+                temporary.delete()
+            }
+            trimWallpaperCache(destination.parentFile)
+        } finally {
+            connection.disconnect()
+            if (temporary.exists()) temporary.delete()
+        }
+    }
+
+    private fun trimWallpaperCache(directory: File?) {
+        val files = directory?.listFiles()?.filter { it.isFile && !it.name.endsWith(".part") }
+            ?.sortedBy { it.lastModified() } ?: return
+        var totalBytes = files.sumOf { it.length() }
+        for (file in files) {
+            if (totalBytes <= MAX_WALLPAPER_CACHE_BYTES) break
+            val length = file.length()
+            if (file.delete()) totalBytes -= length
         }
     }
 
@@ -183,6 +237,7 @@ class WallpaperLibrary(context: Context) {
             connectTimeout = 12000
             readTimeout = 18000
             instanceFollowRedirects = true
+            setRequestProperty("User-Agent", "RexoriasAndroidTVLauncher/0.6 (wallpaper gallery)")
         }
 
     private fun readUrl(url: String): String {
@@ -208,5 +263,6 @@ class WallpaperLibrary(context: Context) {
         private const val KEY_SELECTED_LICENSE = "selected_license"
         private const val KEY_SELECTED_LICENSE_URL = "selected_license_url"
         private const val KEY_SELECTED_VIDEO_URL = "selected_video_url"
+        private const val MAX_WALLPAPER_CACHE_BYTES = 96L * 1024L * 1024L
     }
 }
