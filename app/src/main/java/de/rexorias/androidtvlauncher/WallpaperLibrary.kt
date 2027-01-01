@@ -147,10 +147,12 @@ class WallpaperLibrary(context: Context) {
             if (image.isBlank()) continue
             val museum = entry.optString("museum", "Open Access Museum")
             val page = entry.optString("page")
+            val thumbnail = image.replace("/full/3000,/0/default.jpg", "/full/640,/0/default.jpg")
+            val fullImage = image.replace("/full/3000,/0/default.jpg", "/full/1600,/0/default.jpg")
             wallpapers += Wallpaper(
                 title = entry.optString("title", "Kunstwerk"),
-                thumbnailUrl = image,
-                imageUrl = image,
+                thumbnailUrl = thumbnail,
+                imageUrl = fullImage,
                 artist = entry.optString("artist", "Unbekannter Künstler") + " · " + museum,
                 license = entry.optString("licence", "Lizenz beim Museum prüfen"),
                 licenseUrl = page,
@@ -187,7 +189,7 @@ class WallpaperLibrary(context: Context) {
         val connection = URL(url).openConnection() as HttpURLConnection
         connection.connectTimeout = 12000
         connection.readTimeout = 18000
-        connection.setRequestProperty("User-Agent", "RexoriasAndroidTVLauncher/0.1 (wallpaper gallery)")
+        connection.setRequestProperty("User-Agent", "RexoriasAndroidTVLauncher/0.4 (wallpaper gallery)")
         return try {
             connection.inputStream.bufferedReader().use { it.readText() }
         } finally {

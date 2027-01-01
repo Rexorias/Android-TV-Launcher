@@ -22,26 +22,25 @@ class PhoneImportServer(context: Context, private val onPhotoReceived: (File) ->
     @Volatile private var active = false
     @Volatile private var accepted = false
 
-    data class Session(val url: String, val pin: String)
+    data class Session(val url: String)
 
     @Synchronized fun start(): Session {
         stop()
         val socket = ServerSocket(0, 8, java.net.InetAddress.getByName("0.0.0.0"))
         server = socket
         val secret = buildString { repeat(32) { append("0123456789abcdef"[random.nextInt(16)]) } }
-        val pin = "%06d".format(random.nextInt(1_000_000))
         token = secret; active = true; accepted = false
         workers.execute {
-            while (active) try { val client = socket.accept(); workers.execute { handle(client, secret, pin) } }
+            while (active) try { val client = socket.accept(); workers.execute { handle(client, secret) } }
             catch (_: Exception) { if (active) stop() }
         }
         val ip = localIpv4() ?: run { stop(); throw IllegalStateException("Keine lokale WLAN-IP gefunden.") }
-        return Session("http://$ip:${socket.localPort}/?t=$secret", pin)
+        return Session("http://$ip:${socket.localPort}/?t=$secret")
     }
 
     @Synchronized fun stop() { active = false; token = null; try { server?.close() } catch (_: Exception) {}; server = null }
 
-    private fun handle(client: Socket, secret: String, pin: String) {
+    private fun handle(client: Socket, secret: String) {
         client.use { s ->
             s.soTimeout = 15000
             val input = BufferedInputStream(s.getInputStream())
@@ -58,7 +57,6 @@ class PhoneImportServer(context: Context, private val onPhotoReceived: (File) ->
             if (method == "GET" && path.substringBefore("?") == "/") { respond(output, 200, "OK", page(), "text/html; charset=utf-8"); return }
             if (method != "POST" || path.substringBefore("?") != "/upload") { respond(output, 405, "Method Not Allowed", "Nicht unterstützt"); return }
             if (accepted) { respond(output, 410, "Gone", "Foto bereits übertragen"); return }
-            if (headers["x-pairing-pin"] != pin) { respond(output, 403, "Forbidden", "PIN falsch"); return }
             val length = headers["content-length"]?.toLongOrNull()
             if (length == null || length !in 1..12_000_000) { respond(output, 413, "Payload Too Large", "Bild zu groß oder ungültig"); return }
             val bytes = ByteArray(length.toInt()); var offset = 0
@@ -75,7 +73,7 @@ class PhoneImportServer(context: Context, private val onPhotoReceived: (File) ->
         }
     }
 
-    private fun page() = """<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>TV-Fotoimport</title><style>body{font:16px system-ui;background:#10151d;color:#f4f7fa;padding:20px}p{color:#b7c4d0}button{padding:12px 16px;border:0;border-radius:10px;margin:8px 4px}canvas{width:100%;aspect-ratio:16/9;background:#263747;border-radius:12px;touch-action:none}input{font:inherit;max-width:100%}</style><h2>Foto für den Fernseher</h2><p>Foto auswählen, Ausschnitt mit einem Finger verschieben und mit zwei Fingern zoomen.</p><input id="f" type="file" accept="image/*"><canvas id="c" width="1280" height="720"></canvas><p><button id="less">−</button><button id="more">+</button><button id="reset">Zurücksetzen</button></p><p>PIN vom Fernseher: <input id="pin" inputmode="numeric" maxlength="6"></p><button id="send" disabled>Übernehmen</button><p id="msg">Noch kein Foto ausgewählt.</p><script>
+    private fun page() = """<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>TV-Fotoimport</title><style>body{font:16px system-ui;background:#10151d;color:#f4f7fa;padding:20px}p{color:#b7c4d0}button{padding:12px 16px;border:0;border-radius:10px;margin:8px 4px}canvas{width:100%;aspect-ratio:16/9;background:#263747;border-radius:12px;touch-action:none}input{font:inherit;max-width:100%}</style><h2>Foto für den Fernseher</h2><p>Foto auswählen, Ausschnitt mit einem Finger verschieben und mit zwei Fingern zoomen.</p><input id="f" type="file" accept="image/*"><canvas id="c" width="1280" height="720"></canvas><p><button id="less">−</button><button id="more">+</button><button id="reset">Zurücksetzen</button></p><button id="send" disabled>Übernehmen</button><p id="msg">Noch kein Foto ausgewählt.</p><script>
 const q=new URLSearchParams(location.search),t=q.get("t"),c=document.getElementById("c"),x=c.getContext("2d"),f=document.getElementById("f"),send=document.getElementById("send");let im=null,z=1,b=1,dx=0,dy=0,pts={},last=null,dist=0,z0=1;
 function draw(){x.fillStyle="#17212b";x.fillRect(0,0,1280,720);if(im){let s=b*z,w=im.width*s,h=im.height*s;x.drawImage(im,(1280-w)/2+dx,(720-h)/2+dy,w,h)}}
 function reset(){if(!im)return;b=Math.max(1280/im.width,720/im.height);z=1;dx=dy=0;draw()}
@@ -85,7 +83,7 @@ c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);pts[e.pointerId]=pos(e);las
 c.onpointermove=e=>{if(!pts[e.pointerId])return;let p=pos(e),a=Object.values(pts);if(a.length===1&&last){dx+=p.x-last.x;dy+=p.y-last.y}else if(a.length===2){pts[e.pointerId]=p;a=Object.values(pts);let d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);if(dist)z=Math.max(1,Math.min(5,z0*d/dist))}pts[e.pointerId]=p;last=p;draw()};
 c.onpointerup=c.onpointercancel=e=>{delete pts[e.pointerId];last=Object.values(pts)[0]||null;dist=0};
 document.getElementById("more").onclick=()=>{z=Math.min(5,z*1.15);draw()};document.getElementById("less").onclick=()=>{z=Math.max(1,z/1.15);draw()};document.getElementById("reset").onclick=reset;
-send.onclick=()=>{let pin=document.getElementById("pin").value.trim();if(!/^\\d{6}$/.test(pin)){alert("Bitte sechsstellige PIN eingeben.");return}send.disabled=true;document.getElementById("msg").textContent="Übertragung läuft …";c.toBlob(async blob=>{try{let r=await fetch("/upload?t="+encodeURIComponent(t),{method:"POST",headers:{"Content-Type":"image/jpeg","X-Pairing-Pin":pin},body:blob});document.getElementById("msg").textContent=await r.text()}catch(e){document.getElementById("msg").textContent="Übertragung fehlgeschlagen.";send.disabled=false}},"image/jpeg",.9)};</script></html>"""
+send.onclick=()=>{send.disabled=true;document.getElementById("msg").textContent="Übertragung läuft …";c.toBlob(async blob=>{try{let r=await fetch("/upload?t="+encodeURIComponent(t),{method:"POST",headers:{"Content-Type":"image/jpeg"},body:blob});document.getElementById("msg").textContent=await r.text()}catch(e){document.getElementById("msg").textContent="Übertragung fehlgeschlagen.";send.disabled=false}},"image/jpeg",.9)};</script></html>"""
 
     private fun respond(out: BufferedOutputStream, code: Int, reason: String, body: String, type: String = "text/plain; charset=utf-8") {
         val bytes = body.toByteArray(Charsets.UTF_8)

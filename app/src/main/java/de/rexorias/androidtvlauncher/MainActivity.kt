@@ -3,7 +3,6 @@ package de.rexorias.androidtvlauncher
 import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
-import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -45,6 +44,8 @@ class MainActivity : Activity() {
     private var phoneImportServer: PhoneImportServer? = null
     private val timerHandler = Handler(Looper.getMainLooper())
     private var sleepStatus: TextView? = null
+    private var sleepQuickIndex = -1
+    private var sleepQuickDetail: TextView? = null
     private val timerTicker = object : Runnable {
         override fun run() {
             renderSleepTimerStatus()
@@ -55,7 +56,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.decorView.setBackgroundColor(0xFF10151D.toInt())
-        currentPreset = runCatching { PerformancePreset.valueOf(profilePrefs.getString("preset", "MINI") ?: "MINI") }.getOrDefault(PerformancePreset.MINI)
+        currentPreset = runCatching { PerformancePreset.valueOf(profilePrefs.getString("preset", "MEDIUM") ?: "MEDIUM") }.getOrDefault(PerformancePreset.MINI)
         renderHome()
         requestWatchNextPermissionIfNeeded()
     }
@@ -99,9 +100,15 @@ class MainActivity : Activity() {
                 else -> -1
             }
             if (direction != -1) {
-                val focused = currentFocus
-                val next = focused?.focusSearch(direction)
-                if (next == null || !isInsideControlCenter(next)) return true
+                val next = currentFocus?.focusSearch(direction)
+                if (next == null || !isInsideControlCenter(next)) {
+                    if (direction == View.FOCUS_DOWN && controlScroll.canScrollVertically(1)) {
+                        controlScroll.smoothScrollBy(0, dp(150))
+                    } else if (direction == View.FOCUS_UP && controlScroll.canScrollVertically(-1)) {
+                        controlScroll.smoothScrollBy(0, -dp(150))
+                    }
+                    return true
+                }
             }
         }
         return super.dispatchKeyEvent(event)
@@ -120,7 +127,7 @@ class MainActivity : Activity() {
         val root = FrameLayout(this)
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(36), 0, dp(36), dp(24))
+            setPadding(dp(24), 0, dp(24), dp(24))
             setBackgroundColor(0xFF10151D.toInt())
             isFocusable = true
         }
@@ -157,16 +164,10 @@ class MainActivity : Activity() {
         }
         topBar.addView(controlButton, LinearLayout.LayoutParams(dp(48), dp(48)))
         val hero = FrameLayout(this).apply {
-            background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(0xFF263747.toInt())
-                cornerRadius = dp(18).toFloat()
-            }
+            setBackgroundColor(0xFF10151D.toInt())
         }
         wallpaperHero = WallpaperRenderer(this).apply {
             contentDescription = "Ausgewähltes Hintergrundbild"
-            // Animation remains disabled until an animated wallpaper is selected
-            // and the active performance profile explicitly allows it.
-            setAnimationAllowed(false)
         }
         hero.addView(wallpaperHero, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
@@ -184,21 +185,9 @@ class MainActivity : Activity() {
         content.addView(hero, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, dp(460)
         ).apply {
-            topMargin = dp(18)
-            bottomMargin = dp(4)
+            topMargin = dp(8)
+            bottomMargin = dp(8)
         })
-
-        val heroAppRows = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(8), dp(8), dp(8), dp(12))
-            background = android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(0x00000000, 0x40101722, 0xD9101722.toInt())
-            )
-        }
-        hero.addView(heroAppRows, FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM
-        ))
 
         val hiddenPackages = profilePrefs.getStringSet("hidden_apps", emptySet()).orEmpty()
         val savedOrder = profilePrefs.getString("app_order", "").orEmpty().split("|").filter { it.isNotBlank() }
@@ -207,21 +196,19 @@ class MainActivity : Activity() {
             .sortedWith(compareBy<LauncherApp> { appOrder[it.packageName] ?: Int.MAX_VALUE }.thenBy { it.title.lowercase() })
         val appColumns = profilePrefs.getInt("app_columns", 4).coerceIn(4, 5)
         val appRows = visibleApps.chunked(appColumns)
-        appRows.forEachIndexed { rowIndex, rowApps ->
+        appRows.forEach { rowApps ->
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 weightSum = appColumns.toFloat()
-                setPadding(0, dp(12), 0, dp(4))
+                setPadding(0, dp(7), 0, dp(7))
             }
             rowApps.forEachIndexed { appIndex, app ->
-                val tile = ImageView(this).apply {
-                    setImageDrawable(app.banner ?: app.icon)
-                    scaleType = ImageView.ScaleType.FIT_CENTER
-                    contentDescription = app.title
+                val tile = FrameLayout(this).apply {
+                    background = appTileBackground()
                     isFocusable = true
-                    background = focusTileBackground()
-                    setPadding(dp(10), dp(10), dp(10), dp(10))
+                    isClickable = true
+                    contentDescription = app.title
                     setOnClickListener {
                         if (!catalog.launch(app)) Toast.makeText(
                             this@MainActivity, "App konnte nicht gestartet werden", Toast.LENGTH_SHORT
@@ -233,18 +220,21 @@ class MainActivity : Activity() {
                         true
                     }
                 }
-                row.addView(tile, LinearLayout.LayoutParams(0, dp(94), 1f).apply {
-                    if (appIndex < rowApps.lastIndex) marginEnd = dp(12)
+                tile.addView(ImageView(this).apply {
+                    setImageDrawable(app.icon)
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                    contentDescription = app.title
+                    isFocusable = false
+                    setPadding(dp(4), dp(4), dp(4), dp(4))
+                }, FrameLayout.LayoutParams(dp(58), dp(58), Gravity.CENTER))
+                row.addView(tile, LinearLayout.LayoutParams(0, dp(82), 1f).apply {
+                    if (appIndex < rowApps.lastIndex) marginEnd = dp(10)
                 })
             }
             repeat(appColumns - rowApps.size) {
                 row.addView(View(this), LinearLayout.LayoutParams(0, dp(1), 1f))
             }
-            if (rowIndex < 2) {
-                heroAppRows.addView(row)
-            } else {
-                content.addView(row)
-            }
+            content.addView(row)
         }
 
         continueSection = LinearLayout(this).apply {
@@ -274,7 +264,7 @@ class MainActivity : Activity() {
             descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
             addView(controlPanel, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
-        root.addView(controlScroll, FrameLayout.LayoutParams(dp(460), FrameLayout.LayoutParams.MATCH_PARENT, Gravity.END).apply {
+        root.addView(controlScroll, FrameLayout.LayoutParams(dp(380), FrameLayout.LayoutParams.MATCH_PARENT, Gravity.END).apply {
             topMargin = dp(24)
             bottomMargin = dp(24)
             marginEnd = dp(24)
@@ -404,7 +394,9 @@ class MainActivity : Activity() {
                             setPadding(dp(8), dp(8), dp(8), dp(8))
                             background = focusTileBackground()
                             isFocusable = true
+                            isFocusableInTouchMode = true
                             isClickable = true
+                            setOnFocusChangeListener { view, focused -> applyGlassFocus(view, focused) }
                         }
                         val preview = ImageView(this).apply {
                             scaleType = ImageView.ScaleType.CENTER_CROP
@@ -432,23 +424,21 @@ class MainActivity : Activity() {
                         })
                         item.addView(details, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
                         item.setOnClickListener {
-                            wallpaperLibrary.select(wallpaper)
-                            wallpaperLibrary.loadBitmap(wallpaper.thumbnailUrl) { bitmap ->
+                            progress.text = "Hintergrund wird übernommen …"
+                            wallpaperLibrary.loadBitmap(wallpaper.imageUrl) { bitmap ->
                                 runOnUiThread {
-                                    if (bitmap != null) wallpaperHero?.setPoster(bitmap)
-                                    val videoUrl = wallpaper.videoUrl
-                                    if (videoUrl != null) {
-                                        wallpaperHero?.setAnimationAllowed(false)
-                                        wallpaperHero?.setAnimatedSource(android.net.Uri.parse(videoUrl))
-                                        applyWallpaperProfile()
-                                    } else {
-                                        wallpaperHero?.setAnimatedSource(null)
-                                        applyWallpaperProfile()
+                                    if (bitmap == null) {
+                                        progress.text = "Das Bild konnte nicht geladen werden. Bitte ein anderes Motiv versuchen."
+                                        return@runOnUiThread
                                     }
+                                    wallpaperLibrary.select(wallpaper)
+                                    wallpaperHero?.setPoster(bitmap)
+                                    wallpaperHero?.setAnimatedSource(wallpaper.videoUrl?.let(android.net.Uri::parse))
+                                    applyWallpaperProfile()
+                                    dialog.dismiss()
+                                    Toast.makeText(this, "Hintergrundbild übernommen", Toast.LENGTH_SHORT).show()
                                 }
                             }
-                            dialog.dismiss()
-                            Toast.makeText(this, "Hintergrundbild übernommen", Toast.LENGTH_SHORT).show()
                         }
                         list.addView(item, LinearLayout.LayoutParams(
                             LinearLayout.LayoutParams.MATCH_PARENT, dp(112)
@@ -461,6 +451,7 @@ class MainActivity : Activity() {
                     galleryContent.removeAllViews()
                     galleryContent.isVerticalScrollBarEnabled = true
                     galleryContent.addView(list)
+                    list.getChildAt(1)?.requestFocus()
                 }.onFailure { error ->
                     progress.text = "Die Bildbibliothek konnte nicht geladen werden. Bitte Netzwerkverbindung prüfen.\n\n${error.localizedMessage ?: "Unbekannter Fehler"}"
                 }
@@ -565,7 +556,8 @@ class MainActivity : Activity() {
     private fun applyWallpaperProfile() {
         val source = profilePrefs.getString("local_video_uri", null) ?: wallpaperLibrary.selectedVideoUrl()
         val allowed = when (currentPreset) {
-            PerformancePreset.MINI, PerformancePreset.MEDIUM -> false
+            PerformancePreset.MINI -> false
+            PerformancePreset.MEDIUM -> deviceCapabilities.allowAnimatedWallpaper(PerformancePreset.MEDIUM, source)
             PerformancePreset.MAX -> deviceCapabilities.allowAnimatedWallpaper(PerformancePreset.MAX, source)
             PerformancePreset.CUSTOM -> customProfile().animatedWallpaper && deviceCapabilities.allowAnimatedWallpaper(PerformancePreset.CUSTOM, source)
         }
@@ -573,7 +565,7 @@ class MainActivity : Activity() {
     }
 
     private fun openAnimationPicker() {
-        if (currentPreset != PerformancePreset.MAX && currentPreset != PerformancePreset.CUSTOM) { Toast.makeText(this, "Animationen sind nur in Max und Custom verfügbar", Toast.LENGTH_LONG).show(); return }
+        if (currentPreset == PerformancePreset.MINI) { Toast.makeText(this, "Bitte zuerst das Leistungsprofil Medium, Max oder Custom wählen", Toast.LENGTH_LONG).show(); return }
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply { addCategory(Intent.CATEGORY_OPENABLE); type = "video/*"; putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("video/mp4", "video/webm")); addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION) }
         try { startActivityForResult(intent, animationPickerRequest) } catch (_: Exception) { Toast.makeText(this, "Dateiauswahl ist nicht verfügbar", Toast.LENGTH_LONG).show() }
     }
@@ -593,7 +585,7 @@ class MainActivity : Activity() {
     private fun buildControlCenter(): LinearLayout {
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(24), dp(24), dp(24), dp(24))
+            setPadding(dp(18), dp(18), dp(18), dp(18))
             background = android.graphics.drawable.GradientDrawable().apply {
                 shape = android.graphics.drawable.GradientDrawable.RECTANGLE
                 cornerRadius = dp(24).toFloat()
@@ -613,14 +605,6 @@ class MainActivity : Activity() {
             textSize = 23f
             setTextColor(0xFFF4F7FA.toInt())
         }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        header.addView(android.widget.TextClock(this).apply {
-            format24Hour = "HH:mm"
-            format12Hour = "h:mm a"
-            textSize = 23f
-            setTextColor(0xFFF4F7FA.toInt())
-            gravity = Gravity.END or Gravity.CENTER_VERTICAL
-            contentDescription = "Aktuelle Uhrzeit"
-        })
         panel.addView(header)
         panel.addView(TextView(this).apply {
             text = "Gerätezugriff und Launcher-Steuerung"
@@ -668,7 +652,8 @@ class MainActivity : Activity() {
             Triple("WLAN & Netzwerk", "Verbindung verwalten", Settings.ACTION_WIFI_SETTINGS),
             Triple("Bild & Anzeige", "Anzeigeeinstellungen", Settings.ACTION_DISPLAY_SETTINGS),
             Triple("Ton", "Audioausgabe", "launcher.audio_output"),
-            Triple("Hintergrundbild", "Bild auswählen und verwalten", "launcher.wallpaper")
+            Triple("Hintergrundbild", "Bild auswählen und verwalten", "launcher.wallpaper"),
+            Triple("Sleep-Timer", "15 Minuten starten", "launcher.sleep_cycle")
         )
         entries.chunked(2).forEach { pair ->
             val row = LinearLayout(this).apply {
@@ -683,7 +668,10 @@ class MainActivity : Activity() {
                     background = focusTileBackground()
                     isFocusable = true
                     isClickable = true
-                    setOnClickListener { openSystemSettings(entry.third) }
+                    setOnClickListener {
+                        if (entry.third == "launcher.sleep_cycle") cycleSleepTimer()
+                        else openSystemSettings(entry.third)
+                    }
                     setOnFocusChangeListener { view, focused -> applyGlassFocus(view, focused) }
                     addView(TextView(this@MainActivity).apply {
                         text = entry.first
@@ -692,7 +680,10 @@ class MainActivity : Activity() {
                         maxLines = 1
                     })
                     addView(TextView(this@MainActivity).apply {
-                        text = entry.second
+                        text = if (entry.third == "launcher.sleep_cycle") {
+                            sleepQuickDetail = this
+                            if (sleepTimer.isRunning()) "Timer läuft" else "15 Minuten starten"
+                        } else entry.second
                         textSize = 11f
                         setTextColor(0xFFB7C4D0.toInt())
                         setPadding(0, dp(4), 0, 0)
@@ -706,6 +697,31 @@ class MainActivity : Activity() {
             panel.addView(row, LinearLayout.LayoutParams(-1, dp(66)).apply {
                 bottomMargin = dp(10)
             })
+        }
+    }
+
+    private fun cycleSleepTimer() {
+        val presets = listOf(15, 30, 45, 60, 90, 120)
+        sleepQuickIndex += 1
+        if (sleepQuickIndex >= presets.size) {
+            sleepTimer.cancel()
+            sleepQuickIndex = -1
+            timerHandler.removeCallbacks(timerTicker)
+            renderSleepTimerStatus()
+            sleepQuickDetail?.text = "15 Minuten starten"
+            Toast.makeText(this, "Sleep-Timer ausgeschaltet", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val minutes = presets[sleepQuickIndex]
+        if (sleepTimer.start(minutes)) {
+            timerHandler.removeCallbacks(timerTicker)
+            renderSleepTimerStatus()
+            timerHandler.post(timerTicker)
+            sleepQuickDetail?.text = "Aktiv · $minutes Minuten"
+            Toast.makeText(this, "Sleep-Timer: $minutes Minuten", Toast.LENGTH_SHORT).show()
+        } else {
+            sleepQuickIndex = -1
+            Toast.makeText(this, "Sleep-Timer konnte nicht gestartet werden", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -862,17 +878,17 @@ class MainActivity : Activity() {
         }
         try {
             if (action == "launcher.audio_output") {
-                // Sony BRAVIA quick panel for the dedicated sound/audio output settings.
-                startActivity(Intent().setComponent(
-                    ComponentName("com.sony.dtv.configsettings", "com.sony.dtv.configsettings.SoundSettingActivity")
-                ))
+                val audioOutputIntent = packageManager.getLeanbackLaunchIntentForPackage("com.sony.dtv.audiooutput")
+                    ?: packageManager.getLaunchIntentForPackage("com.sony.dtv.audiooutput")
+                    ?: throw IllegalStateException("Sony Audioausgabe-App nicht verfügbar")
+                startActivity(audioOutputIntent)
             } else {
                 startActivity(Intent(action))
             }
             closeControlCenter()
         } catch (_: Exception) {
             val message = if (action == "launcher.audio_output") {
-                "Sony-Audioausgabe konnte auf diesem Gerät nicht geöffnet werden"
+                "Sony-Menü Audioausgabe konnte auf diesem Gerät nicht geöffnet werden"
             } else {
                 "Diese Einstellung wird vom Gerät nicht angeboten"
             }
@@ -1078,7 +1094,7 @@ class MainActivity : Activity() {
         continueSection.visibility = View.VISIBLE
         continueSection.addView(TextView(this).apply {
             text = "Weiterschauen"
-            textSize = 22f
+            textSize = 20f
             setTextColor(0xFFE8EDF3.toInt())
             setPadding(0, dp(24), 0, dp(8))
         })
@@ -1150,7 +1166,7 @@ class MainActivity : Activity() {
                         FrameLayout.LayoutParams.MATCH_PARENT, dp(70), Gravity.BOTTOM
                     ))
                     item.posterArtUri?.let { loadWatchNextPoster(it, poster) }
-                    cards.addView(card, LinearLayout.LayoutParams(dp(250), dp(142)).apply {
+                    cards.addView(card, LinearLayout.LayoutParams(dp(190), dp(108)).apply {
                         marginEnd = dp(14)
                     })
                 }
@@ -1164,7 +1180,7 @@ class MainActivity : Activity() {
                     addView(cards)
                 }
                 continueSection.addView(filmstrip, LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, dp(158)
+                    LinearLayout.LayoutParams.MATCH_PARENT, dp(124)
                 ))
             }
     }
@@ -1197,6 +1213,13 @@ class MainActivity : Activity() {
         if (requestCode == permissionRequest && grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
             renderContinueWatching()
         }
+    }
+
+    private fun appTileBackground() = android.graphics.drawable.GradientDrawable().apply {
+        shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+        cornerRadius = dp(15).toFloat()
+        setColor(0x332D4052.toInt())
+        setStroke(dp(1), 0x337F9AAF)
     }
 
     private fun focusTileBackground() = android.graphics.drawable.GradientDrawable().apply {
