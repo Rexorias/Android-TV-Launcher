@@ -876,7 +876,7 @@ class MainActivity : Activity() {
             row.addView(value, LinearLayout.LayoutParams(-1, dp(46)))
             panel.addView(row, LinearLayout.LayoutParams(-1, dp(48)).apply { bottomMargin = dp(6) })
         }
-        addGridSetting("Apps pro Reihe", "app_columns", 3, 8, 5)
+        addGridSetting("Apps pro Reihe", "app_columns", 4, 5, 5)
         addGridSetting("Reihen pro Seite", "app_rows", 1, 6, 3)
         panel.addView(TextView(this).apply {
             text = "Weitere Apps erreichst du über die Seitenpfeile unter dem App-Raster."
