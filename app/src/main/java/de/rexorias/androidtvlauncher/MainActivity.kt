@@ -47,7 +47,7 @@ class MainActivity : Activity() {
     private var phoneImportServer: PhoneImportServer? = null
     private val timerHandler = Handler(Looper.getMainLooper())
     private var sleepStatus: TextView? = null
-    private var sleepQuickIndex = -1
+    private var sleepQuickIndex = profilePrefs.getInt("sleep_quick_index", -1).coerceIn(-1, 5)
     private var sleepQuickDetail: TextView? = null
     private val timerTicker = object : Runnable {
         override fun run() {
@@ -226,7 +226,7 @@ class MainActivity : Activity() {
         val appOrder = savedOrder.withIndex().associate { it.value to it.index }
         val visibleApps = catalog.loadApps().filterNot { it.packageName in hiddenPackages }
             .sortedWith(compareBy<LauncherApp> { appOrder[it.packageName] ?: Int.MAX_VALUE }.thenBy { it.title.lowercase() })
-        val appColumns = profilePrefs.getInt("app_columns", 5).coerceIn(3, 8)
+        val appColumns = profilePrefs.getInt("app_columns", 5).coerceIn(4, 5)
         val rowsPerPage = profilePrefs.getInt("app_rows", 3).coerceIn(1, 6)
         val pageSize = appColumns * rowsPerPage
         val pageCount = maxOf(1, (visibleApps.size + pageSize - 1) / pageSize)
@@ -823,6 +823,7 @@ class MainActivity : Activity() {
         if (sleepQuickIndex >= presets.size) {
             sleepTimer.cancel()
             sleepQuickIndex = -1
+            profilePrefs.edit().putInt("sleep_quick_index", sleepQuickIndex).apply()
             timerHandler.removeCallbacks(timerTicker)
             renderSleepTimerStatus()
             sleepQuickDetail?.text = "15 Minuten starten"
@@ -830,6 +831,7 @@ class MainActivity : Activity() {
             return
         }
         val minutes = presets[sleepQuickIndex]
+        profilePrefs.edit().putInt("sleep_quick_index", sleepQuickIndex).apply()
         if (sleepTimer.start(minutes)) {
             timerHandler.removeCallbacks(timerTicker)
             renderSleepTimerStatus()
@@ -838,6 +840,7 @@ class MainActivity : Activity() {
             Toast.makeText(this, "Sleep-Timer: $minutes Minuten", Toast.LENGTH_SHORT).show()
         } else {
             sleepQuickIndex = -1
+            profilePrefs.edit().putInt("sleep_quick_index", sleepQuickIndex).apply()
             Toast.makeText(this, "Sleep-Timer konnte nicht gestartet werden", Toast.LENGTH_SHORT).show()
         }
     }
@@ -917,6 +920,8 @@ class MainActivity : Activity() {
                     .setTitle("Sleep-Timer einstellen")
                     .setSingleChoiceItems(labels, -1) { dialog, which ->
                         val minutes = presets[which]
+                        sleepQuickIndex = presets.indexOf(minutes)
+                        profilePrefs.edit().putInt("sleep_quick_index", sleepQuickIndex).apply()
                         if (sleepTimer.start(minutes)) {
                             timerHandler.removeCallbacks(timerTicker)
                             renderSleepTimerStatus()
