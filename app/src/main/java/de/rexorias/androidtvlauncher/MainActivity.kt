@@ -1117,22 +1117,14 @@ class MainActivity : Activity() {
         }
         try {
             if (action == "launcher.audio_output") {
-                val candidates = listOf(
-                    Intent().setClassName(
-                        "com.sony.dtv.audiooutput",
-                        "com.sony.dtv.audiooutput.AudioOutputActivity"
-                    ),
-                    Intent().setClassName(
-                        "com.sony.dtv.configsettings",
-                        "com.sony.dtv.configsettings.SoundSettingActivity"
-                    ),
-                    Intent().setClassName(
-                        "com.android.tv.settings",
-                        "com.sony.dtv.settings.sound.SpeakerDialogActivity"
-                    )
-                )
-                val audioOutputIntent = candidates.firstOrNull { it.resolveActivity(packageManager) != null }
-                    ?: throw IllegalStateException("Sony-Audioausgabe-Einstieg nicht verfügbar")
+                val audioOutputIntent =
+                    packageManager.getLeanbackLaunchIntentForPackage("com.sony.dtv.audiooutput")
+                        ?: packageManager.getLaunchIntentForPackage("com.sony.dtv.audiooutput")
+                        ?: Intent().setClassName(
+                            "com.sony.dtv.configsettings",
+                            "com.sony.dtv.configsettings.SoundSettingActivity"
+                        ).takeIf { it.resolveActivity(packageManager) != null }
+                        ?: throw IllegalStateException("Sony-Audioausgabe-Einstieg nicht verfügbar")
                 startActivity(audioOutputIntent)
             } else {
                 startActivity(Intent(action))
