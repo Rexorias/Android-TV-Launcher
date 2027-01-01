@@ -41,6 +41,7 @@ class MainActivity : Activity() {
     private var currentPreset: PerformancePreset = PerformancePreset.MINI
     private val animationPickerRequest = 4201
     private val sleepTimer by lazy { SleepTimer(this) }
+    private val sonyPrefs by lazy { getSharedPreferences("sony_bravia_control", MODE_PRIVATE) }
     private var phoneImportServer: PhoneImportServer? = null
     private val timerHandler = Handler(Looper.getMainLooper())
     private var sleepStatus: TextView? = null
@@ -673,6 +674,7 @@ class MainActivity : Activity() {
         addHiddenAppsSection(panel)
         addAppGridSection(panel)
         addSleepTimerSection(panel)
+        addSonySleepTimerSection(panel)
         addWallpaperPerformanceSection(panel)
         addControlAction(panel, "Alle Einstellungen", "Systemeinstellungen des Fernsehers öffnen", Settings.ACTION_SETTINGS)
         panel.addView(TextView(this).apply {
@@ -904,6 +906,110 @@ class MainActivity : Activity() {
         } else {
             status.text = "Aus · Timer bis 220 Minuten, kurze Testzeiten inklusive"
         }
+    }
+
+
+    private fun addSonySleepTimerSection(panel: LinearLayout) {
+        panel.addView(TextView(this).apply {
+            text = "Sony TV · Sleep-Timer"
+            textSize = 19f
+            setTextColor(0xFFF4F7FA.toInt())
+            setPadding(0, dp(18), 0, dp(8))
+        })
+        val status = TextView(this).apply {
+            textSize = 12f
+            setTextColor(0xFFB7C4D0.toInt())
+            text = if (sonyPrefs.getString("ip", null).isNullOrBlank()) {
+                "Noch nicht mit dem Sony-Fernseher verbunden."
+            } else {
+                "Gespeicherte Sony-Verbindung: ${sonyPrefs.getString("ip", "")}"
+            }
+            setPadding(0, 0, 0, dp(8))
+        }
+        panel.addView(status)
+        val configure = TextView(this).apply {
+            text = "Sony-Verbindung einrichten / prüfen"
+            textSize = 14f
+            gravity = Gravity.CENTER
+            setTextColor(0xFFF4F7FA.toInt())
+            background = focusTileBackground()
+            isFocusable = true
+            isClickable = true
+            setOnFocusChangeListener { view, focused -> applyGlassFocus(view, focused) }
+            setOnClickListener { showSonyConnectionDialog(status) }
+        }
+        panel.addView(configure, LinearLayout.LayoutParams(-1, dp(48)))
+    }
+
+    private fun showSonyConnectionDialog(status: TextView) {
+        val form = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), 0)
+        }
+        val ipInput = android.widget.EditText(this).apply {
+            hint = "IP-Adresse des Sony-Fernsehers"
+            singleLine = true
+            inputType = android.text.InputType.TYPE_CLASS_TEXT
+            setText(sonyPrefs.getString("ip", ""))
+        }
+        val keyInput = android.widget.EditText(this).apply {
+            hint = "Pre-Shared Key"
+            singleLine = true
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+            setText(sonyPrefs.getString("psk", ""))
+        }
+        form.addView(ipInput)
+        form.addView(keyInput)
+        form.addView(TextView(this).apply {
+            text = "Der Schlüssel wird nur lokal auf diesem Fernseher gespeichert. Verbindung nur im eigenen vertrauenswürdigen Heimnetz verwenden."
+            textSize = 11f
+            setTextColor(0xFF9EADBD.toInt())
+            setPadding(0, dp(8), 0, 0)
+        })
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Sony BRAVIA verbinden")
+            .setView(form)
+            .setNegativeButton("Abbrechen", null)
+            .setPositiveButton("Verbindung prüfen", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val ip = ipInput.text.toString().trim()
+                val psk = keyInput.text.toString()
+                if (ip.isBlank() || psk.isBlank()) {
+                    Toast.makeText(this, "Bitte IP-Adresse und Pre-Shared Key eingeben.", Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
+                status.text = "Sony-Verbindung wird geprüft …"
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
+                Thread {
+                    try {
+                        val info = SonyBraviaClient(ip, psk).getRemoteControllerInfo()
+                        sonyPrefs.edit()
+                            .putString("ip", ip)
+                            .putString("psk", psk)
+                            .putBoolean("sleep_timer_supported", info.sleepTimerCode != null)
+                            .putString("sleep_timer_code", info.sleepTimerCode)
+                            .apply()
+                        runOnUiThread {
+                            status.text = if (info.sleepTimerCode != null) {
+                                "Verbunden. Sony meldet einen Sleep-Timer-Befehl. Nächster Schritt: Menüverhalten testen."
+                            } else {
+                                "Verbunden, aber Sony meldet keinen Sleep-Timer-Befehl. Wir prüfen einen alternativen Weg."
+                            }
+                            Toast.makeText(this, "Sony-Verbindung erfolgreich geprüft.", Toast.LENGTH_LONG).show()
+                            dialog.dismiss()
+                        }
+                    } catch (error: Exception) {
+                        runOnUiThread {
+                            status.text = "Verbindung fehlgeschlagen: ${error.localizedMessage ?: "Unbekannter Fehler"}"
+                            dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = true
+                        }
+                    }
+                }.start()
+            }
+        }
+        dialog.show()
     }
 
     private fun addControlAction(panel: LinearLayout, title: String, detail: String, action: String) {
