@@ -88,3 +88,9 @@ A SleepTimer IRCC code is reported by community implementations for some BRAVIA 
 
 ### Current status
 The launcher currently schedules its own AlarmManager countdown and records expiry only. It does not power off the TV. The Sony IRCC/IP-Control route is a promising, model-specific integration to prototype next; it has not yet been tested against the user's TV.
+### Beta 0.6 prototype status
+- Added `SonyBraviaClient.kt` with the documented JSON-RPC call to `/sony/system` for `getRemoteControllerInfo` and SOAP IRCC transmission to `/sony/IRCC`.
+- Added a Control Center setup dialog for the TV IP address and PSK, plus a connection probe that checks the returned remote-command list for `SleepTimer`.
+- The PSK is stored in app-private SharedPreferences and is not printed in diagnostics. The TV address and PSK are only used for local-network communication.
+- The app currently permits cleartext HTTP because Sony's documented IRCC-IP endpoint uses HTTP. This should be restricted as narrowly as practical and used only on a trusted home network.
+- The connection probe is not yet verified on the user's XR-65X94J. No SleepTimer IRCC command is sent automatically yet; the next stage is to confirm that the TV exposes it and observe exactly what the command opens.
