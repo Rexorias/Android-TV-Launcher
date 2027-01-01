@@ -674,7 +674,7 @@ class MainActivity : Activity() {
         val source = profilePrefs.getString("local_video_uri", null) ?: wallpaperLibrary.selectedVideoUrl()
         val allowed = when (currentPreset) {
             PerformancePreset.MINI -> false
-            PerformancePreset.MEDIUM -> false
+            PerformancePreset.MEDIUM -> deviceCapabilities.allowAnimatedWallpaper(PerformancePreset.MEDIUM, source)
             PerformancePreset.MAX -> deviceCapabilities.allowAnimatedWallpaper(PerformancePreset.MAX, source)
             PerformancePreset.CUSTOM -> customProfile().animatedWallpaper && deviceCapabilities.allowAnimatedWallpaper(PerformancePreset.CUSTOM, source)
         }
