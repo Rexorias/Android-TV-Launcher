@@ -6,6 +6,7 @@
 - Added explicit HTTP status handling and connection cleanup for wallpaper image downloads.
 - Kept animated wallpapers disabled in the Medium / balanced performance profile. Animated playback remains available through Max and the independently enabled Custom profile, subject to device capability checks.
 - Added independent app-grid controls for 3 to 8 columns and 1 to 6 rows per page, with page navigation so all installed apps remain reachable.
+- Reworked the glass-surface styling so the Custom opacity value drives the actual focusable launcher and Control Center surfaces. Moving the slider now persists the value and refreshes visible surfaces immediately; Clear, Frosted, and Crystal use distinct fill / edge treatments. This is code-level implementation only and still needs Android build and TV visual validation.
 
 ## Still to implement and validate for Beta 0.6
 - Added a first Sony BRAVIA IP Control connection probe and SleepTimer command discovery UI. Actual XR-65X94J connection, menu behavior, and automatic duration selection still need on-device testing. The current launcher countdown still does not switch the TV to standby; see `docs/sleep-timer-research.md`.
