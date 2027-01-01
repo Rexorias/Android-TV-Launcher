@@ -227,9 +227,10 @@ class MainActivity : Activity() {
         val appOrder = savedOrder.withIndex().associate { it.value to it.index }
         val visibleApps = catalog.loadApps().filterNot { it.packageName in hiddenPackages }
             .sortedWith(compareBy<LauncherApp> { appOrder[it.packageName] ?: Int.MAX_VALUE }.thenBy { it.title.lowercase() })
-        // Apple TV-inspired horizontal shelves: every row scrolls sideways and
-        // keeps the complete installed-app catalogue available to D-pad navigation.
-        val appRows = visibleApps.chunked(8)
+        // Apple TV-inspired app grid: five apps per row, continuing vertically
+        // through the complete catalogue. Continue Watching remains below the grid.
+        val appColumns = 5
+        val appRows = visibleApps.chunked(appColumns)
         content.addView(TextView(this).apply {
             text = "Apps"
             textSize = 21f
@@ -270,16 +271,10 @@ class MainActivity : Activity() {
                     if (appIndex < rowApps.lastIndex) marginEnd = dp(14)
                 })
             }
-            val shelf = android.widget.HorizontalScrollView(this).apply {
-                isHorizontalScrollBarEnabled = false
-                clipToPadding = false
-                descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
-                addView(row, android.widget.HorizontalScrollView.LayoutParams(
-                    android.widget.HorizontalScrollView.LayoutParams.WRAP_CONTENT,
-                    android.widget.HorizontalScrollView.LayoutParams.WRAP_CONTENT
-                ))
+            repeat(appColumns - rowApps.size) {
+                row.addView(View(this), LinearLayout.LayoutParams(dp(132), dp(1)))
             }
-            content.addView(shelf, LinearLayout.LayoutParams(
+            content.addView(row, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(124)
             ))
         }
