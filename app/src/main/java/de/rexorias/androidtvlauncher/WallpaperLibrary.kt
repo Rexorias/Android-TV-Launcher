@@ -164,7 +164,7 @@ class WallpaperLibrary(context: Context) {
         return wallpapers
     }
 
-    fun loadBitmap(url: String, maxWidth: Int = 1920, onResult: (Bitmap?) -> Unit) {
+    fun loadBitmap(url: String, maxWidth: Int = 3840, onResult: (Bitmap?) -> Unit) {
         executor.execute {
             val bitmap = try {
                 val cachedFile = wallpaperCacheFile(url)
