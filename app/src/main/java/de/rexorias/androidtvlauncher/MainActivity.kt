@@ -542,7 +542,14 @@ class MainActivity : Activity() {
             setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(seekBar: android.widget.SeekBar?, value: Int, fromUser: Boolean) {
                     opacityLabel.text = "Glas-Deckkraft: $value Prozent"
-                    if (fromUser) profilePrefs.edit().putInt("custom_glass_opacity", value).putString("preset", PerformancePreset.CUSTOM.name).apply().also { currentPreset = PerformancePreset.CUSTOM }
+                    if (fromUser) {
+                        profilePrefs.edit()
+                            .putInt("custom_glass_opacity", value)
+                            .putString("preset", PerformancePreset.CUSTOM.name)
+                            .apply()
+                        currentPreset = PerformancePreset.CUSTOM
+                        refreshGlassSurfaces()
+                    }
                 }
                 override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) {}
                 override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) { applyWallpaperProfile() }
@@ -1252,41 +1259,61 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun glassStrength(): Int =
+        if (currentPreset == PerformancePreset.CUSTOM) customProfile().glassOpacity else effects().glassOpacity
+
+    private fun glassStyle(): GlassStyle =
+        if (currentPreset == PerformancePreset.CUSTOM) customProfile().glassStyle else GlassStyle.FROSTED
+
     private fun controlSurfaceBackground(focused: Boolean): android.graphics.drawable.Drawable {
-        val fill = if (focused) 0x354B6A86 else 0x1EFFFFFF
-        val stroke = if (focused) 0xB5C8DDF0.toInt() else 0x2EFFFFFF
+        val strength = glassStrength()
+        val style = glassStyle()
+        val baseAlpha = when (style) {
+            GlassStyle.CLEAR -> strength * 62 / 100
+            GlassStyle.FROSTED -> strength * 112 / 100
+            GlassStyle.CRYSTAL -> strength * 82 / 100
+        }
+        val focusBoost = if (focused) 18 else 0
+        val fillAlpha = (baseAlpha + focusBoost).coerceIn(0, 150)
+        val strokeAlpha = when (style) {
+            GlassStyle.CLEAR -> 70 + strength * 150 / 100
+            GlassStyle.FROSTED -> 55 + strength * 175 / 100
+            GlassStyle.CRYSTAL -> 95 + strength * 155 / 100
+        }.coerceIn(55, 245)
+        val first = when (style) {
+            GlassStyle.CLEAR -> 0x00FFFFFF
+            GlassStyle.FROSTED -> 0xFFEAF4FF.toInt()
+            GlassStyle.CRYSTAL -> 0x00FFFFFF
+        }
+        val second = when (style) {
+            GlassStyle.CLEAR -> 0x00DDEBFA
+            GlassStyle.FROSTED -> 0x00AFC5D9
+            GlassStyle.CRYSTAL -> 0x00C7E7FF
+        }
+        val colors = intArrayOf(
+            (fillAlpha shl 24) or (first and 0x00FFFFFF),
+            ((fillAlpha * 3 / 4) shl 24) or (second and 0x00FFFFFF)
+        )
+        val strokeColor = (strokeAlpha shl 24) or 0x00F2FAFF
         return android.graphics.drawable.GradientDrawable(
-            android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-            intArrayOf(fill, if (focused) 0x25415B75 else 0x12FFFFFF)
+            android.graphics.drawable.GradientDrawable.Orientation.TL_BR, colors
         ).apply {
-            cornerRadius = dp(17).toFloat()
-            setStroke(dp(1), stroke)
+            cornerRadius = dp(if (focused) 22 else 17).toFloat()
+            setStroke(dp(1), strokeColor)
         }
     }
 
-    private fun glassFocusBackground(): android.graphics.drawable.Drawable {
-        val profile = customProfile()
-        val strength = if (currentPreset == PerformancePreset.CUSTOM) profile.glassOpacity else effects().glassOpacity
-        val style = if (currentPreset == PerformancePreset.CUSTOM) profile.glassStyle else GlassStyle.FROSTED
-        val fillAlpha = when (style) {
-            GlassStyle.CLEAR -> 12 + strength * 75 / 100
-            GlassStyle.FROSTED -> 30 + strength * 125 / 100
-            GlassStyle.CRYSTAL -> 18 + strength * 95 / 100
-        }.coerceIn(12, 155)
-        val strokeAlpha = when (style) {
-            GlassStyle.CLEAR -> 150 + strength / 3
-            GlassStyle.FROSTED -> 100 + strength * 3 / 5
-            GlassStyle.CRYSTAL -> 185 + strength / 5
-        }.coerceIn(90, 245)
-        val colors = when (style) {
-            GlassStyle.CLEAR -> intArrayOf((fillAlpha shl 24) or 0x00FFFFFF, ((fillAlpha / 2) shl 24) or 0x00DDEBFA)
-            GlassStyle.FROSTED -> intArrayOf((fillAlpha shl 24) or 0x00EAF4FF, ((fillAlpha * 3 / 4) shl 24) or 0x00AFC5D9)
-            GlassStyle.CRYSTAL -> intArrayOf((fillAlpha shl 24) or 0x00FFFFFF, ((fillAlpha / 3) shl 24) or 0x00C7E7FF)
+    private fun refreshGlassSurfaces() {
+        fun refresh(view: View) {
+            if (view.isFocusable && view !is android.widget.SeekBar) {
+                val focused = view.hasFocus()
+                view.background = controlSurfaceBackground(focused)
+            }
+            if (view is ViewGroup) {
+                for (index in 0 until view.childCount) refresh(view.getChildAt(index))
+            }
         }
-        return android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR, colors).apply {
-            cornerRadius = dp(22).toFloat()
-            setStroke(dp(1), (strokeAlpha shl 24) or 0x00F2FAFF)
-        }
+        refresh(window.decorView)
     }
 
     private fun renderContinueWatching() {
