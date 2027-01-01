@@ -989,13 +989,17 @@ class MainActivity : Activity() {
                             .putString("ip", ip)
                             .putString("psk", psk)
                             .putBoolean("sleep_timer_supported", info.sleepTimerCode != null)
+                            .putBoolean("sleep_timer_matches_power_off", info.sleepTimerCode != null && info.sleepTimerCode == info.powerOffCode)
                             .putString("sleep_timer_code", info.sleepTimerCode)
                             .apply()
                         runOnUiThread {
-                            status.text = if (info.sleepTimerCode != null) {
-                                "Verbunden. Sony meldet einen Sleep-Timer-Befehl. Nächster Schritt: Menüverhalten testen."
-                            } else {
-                                "Verbunden, aber Sony meldet keinen Sleep-Timer-Befehl. Wir prüfen einen alternativen Weg."
+                            status.text = when {
+                                info.sleepTimerCode == null ->
+                                    "Verbunden, aber Sony meldet keinen Sleep-Timer-Befehl. Wir prüfen einen alternativen Weg."
+                                info.sleepTimerCode == info.powerOffCode ->
+                                    "Verbunden. Sony meldet SleepTimer, aber derselbe Code ist auch PowerOff/Sleep. Wir senden ihn nicht blind, damit der Fernseher nicht sofort ausgeht."
+                                else ->
+                                    "Verbunden. Sony meldet einen eigenen Sleep-Timer-Befehl. Nächster Schritt: Menüverhalten testen."
                             }
                             Toast.makeText(this, "Sony-Verbindung erfolgreich geprüft.", Toast.LENGTH_LONG).show()
                             dialog.dismiss()
