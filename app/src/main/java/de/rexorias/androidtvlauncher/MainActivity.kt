@@ -128,23 +128,7 @@ class MainActivity : Activity() {
 
     private fun renderHome() {
         val root = FrameLayout(this)
-        // The wallpaper is a full-screen 16:9 canvas behind the complete home view,
-        // not a cropped banner that ends above the app catalogue.
-        wallpaperHero = WallpaperRenderer(this).apply {
-            contentDescription = "Ausgewähltes 4K-Hintergrundbild"
-        }
-        root.addView(wallpaperHero, FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
-        ))
-        root.addView(View(this).apply {
-            isClickable = false
-            background = android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(0x33101824, 0x55101824, 0xAA101722.toInt(), 0xE6101722.toInt())
-            )
-        }, FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
-        ))
+        root.setBackgroundColor(0xFF10151D.toInt())
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(24), 0, dp(24), dp(24))
@@ -190,8 +174,14 @@ class MainActivity : Activity() {
         }
         topBar.addView(controlButton, LinearLayout.LayoutParams(dp(48), dp(48)))
         val hero = FrameLayout(this).apply {
-            setBackgroundColor(android.graphics.Color.TRANSPARENT)
+            setBackgroundColor(0xFF10151D.toInt())
         }
+        wallpaperHero = WallpaperRenderer(this).apply {
+            contentDescription = "Ausgewähltes Hintergrundbild"
+        }
+        hero.addView(wallpaperHero, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+        ))
         hero.addView(topBar, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, dp(58), Gravity.TOP
         ))
@@ -237,10 +227,9 @@ class MainActivity : Activity() {
         val appOrder = savedOrder.withIndex().associate { it.value to it.index }
         val visibleApps = catalog.loadApps().filterNot { it.packageName in hiddenPackages }
             .sortedWith(compareBy<LauncherApp> { appOrder[it.packageName] ?: Int.MAX_VALUE }.thenBy { it.title.lowercase() })
-        val appColumns = profilePrefs.getInt("app_columns", 5).coerceIn(4, 5)
-        // Render the complete catalogue as a continuous list of rows. Never hide
-        // apps behind an arbitrary three-row page limit.
-        val appRows = visibleApps.chunked(appColumns)
+        // Apple TV-inspired horizontal shelves: every row scrolls sideways and
+        // keeps the complete installed-app catalogue available to D-pad navigation.
+        val appRows = visibleApps.chunked(8)
         content.addView(TextView(this).apply {
             text = "Apps"
             textSize = 21f
@@ -252,8 +241,7 @@ class MainActivity : Activity() {
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                weightSum = appColumns.toFloat()
-                setPadding(0, dp(7), 0, dp(7))
+                setPadding(dp(5), dp(10), dp(20), dp(10))
             }
             rowApps.forEachIndexed { appIndex, app ->
                 val tile = FrameLayout(this).apply {
@@ -277,31 +265,23 @@ class MainActivity : Activity() {
                     scaleType = ImageView.ScaleType.FIT_CENTER
                     contentDescription = app.title
                     isFocusable = false
-                }, FrameLayout.LayoutParams(dp(72), dp(72), Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
-                    topMargin = dp(9)
-                })
-                tile.addView(TextView(this).apply {
-                    text = app.title
-                    textSize = 11.5f
-                    gravity = Gravity.CENTER
-                    maxLines = 1
-                    ellipsize = android.text.TextUtils.TruncateAt.END
-                    setTextColor(0xFFE9EEF4.toInt())
-                    setPadding(dp(5), 0, dp(5), 0)
-                    isFocusable = false
-                }, FrameLayout.LayoutParams(
-                    FrameLayout.LayoutParams.MATCH_PARENT, dp(27), Gravity.BOTTOM
-                ).apply {
-                    bottomMargin = dp(5)
-                })
-                row.addView(tile, LinearLayout.LayoutParams(0, dp(124), 1f).apply {
-                    if (appIndex < rowApps.lastIndex) marginEnd = dp(10)
+                }, FrameLayout.LayoutParams(dp(76), dp(76), Gravity.CENTER))
+                row.addView(tile, LinearLayout.LayoutParams(dp(132), dp(104)).apply {
+                    if (appIndex < rowApps.lastIndex) marginEnd = dp(14)
                 })
             }
-            repeat(appColumns - rowApps.size) {
-                row.addView(View(this), LinearLayout.LayoutParams(0, dp(1), 1f))
+            val shelf = android.widget.HorizontalScrollView(this).apply {
+                isHorizontalScrollBarEnabled = false
+                clipToPadding = false
+                descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
+                addView(row, android.widget.HorizontalScrollView.LayoutParams(
+                    android.widget.HorizontalScrollView.LayoutParams.WRAP_CONTENT,
+                    android.widget.HorizontalScrollView.LayoutParams.WRAP_CONTENT
+                ))
             }
-            content.addView(row)
+            content.addView(shelf, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(124)
+            ))
         }
         continueSection = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
