@@ -197,8 +197,13 @@ class MainActivity : Activity() {
         val appOrder = savedOrder.withIndex().associate { it.value to it.index }
         val visibleApps = catalog.loadApps().filterNot { it.packageName in hiddenPackages }
             .sortedWith(compareBy<LauncherApp> { appOrder[it.packageName] ?: Int.MAX_VALUE }.thenBy { it.title.lowercase() })
-        val appColumns = profilePrefs.getInt("app_columns", 5).coerceIn(4, 5)
-        val appRows = visibleApps.chunked(appColumns)
+        val appColumns = profilePrefs.getInt("app_columns", 5).coerceIn(3, 8)
+        val rowsPerPage = profilePrefs.getInt("app_rows", 3).coerceIn(1, 6)
+        val pageSize = appColumns * rowsPerPage
+        val pageCount = maxOf(1, (visibleApps.size + pageSize - 1) / pageSize)
+        val appPage = profilePrefs.getInt("app_page", 0).coerceIn(0, pageCount - 1)
+        val pageApps = visibleApps.drop(appPage * pageSize).take(pageSize)
+        val appRows = pageApps.chunked(appColumns)
         appRows.forEach { rowApps ->
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -238,6 +243,44 @@ class MainActivity : Activity() {
                 row.addView(View(this), LinearLayout.LayoutParams(0, dp(1), 1f))
             }
             content.addView(row)
+        }
+        if (pageCount > 1) {
+            val pageControls = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER
+                setPadding(0, dp(4), 0, dp(8))
+            }
+            fun pageButton(label: String, enabled: Boolean, onClick: () -> Unit): TextView =
+                TextView(this).apply {
+                    text = label
+                    gravity = Gravity.CENTER
+                    textSize = 17f
+                    setTextColor(if (enabled) 0xFFF4F7FA.toInt() else 0xFF657586.toInt())
+                    background = focusTileBackground()
+                    isFocusable = enabled
+                    isClickable = enabled
+                    setPadding(dp(18), dp(7), dp(18), dp(7))
+                    if (enabled) {
+                        setOnFocusChangeListener { view, focused -> applyGlassFocus(view, focused) }
+                        setOnClickListener { onClick() }
+                    }
+                }
+            pageControls.addView(pageButton("‹", appPage > 0) {
+                profilePrefs.edit().putInt("app_page", appPage - 1).apply()
+                renderHome()
+            })
+            pageControls.addView(TextView(this).apply {
+                text = "${appPage + 1} / $pageCount"
+                textSize = 12f
+                gravity = Gravity.CENTER
+                setTextColor(0xFFB7C4D0.toInt())
+                setPadding(dp(18), 0, dp(18), 0)
+            })
+            pageControls.addView(pageButton("›", appPage < pageCount - 1) {
+                profilePrefs.edit().putInt("app_page", appPage + 1).apply()
+                renderHome()
+            })
+            content.addView(pageControls, LinearLayout.LayoutParams(-1, dp(42)))
         }
 
         continueSection = LinearLayout(this).apply {
@@ -741,25 +784,41 @@ class MainActivity : Activity() {
             setTextColor(0xFFF4F7FA.toInt())
             setPadding(0, dp(14), 0, dp(8))
         })
-        val columns = TextView(this).apply {
-            textSize = 14f
-            gravity = Gravity.CENTER
-            setTextColor(0xFFF4F7FA.toInt())
-            background = focusTileBackground()
-            isFocusable = true
-            isClickable = true
-            setOnFocusChangeListener { view, focused -> applyGlassFocus(view, focused) }
-            fun update() { text = "Apps pro Reihe: ${profilePrefs.getInt("app_columns", 5)}  ·  Ändern" }
-            update()
-            setOnClickListener {
-                val current = profilePrefs.getInt("app_columns", 5)
-                val next = if (current == 4) 5 else 4
-                profilePrefs.edit().putInt("app_columns", next).apply()
-                Toast.makeText(this@MainActivity, "App-Anordnung auf $next pro Reihe gesetzt. Launcher bitte neu öffnen.", Toast.LENGTH_LONG).show()
-                update()
+        fun addGridSetting(label: String, key: String, min: Int, max: Int, default: Int) {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
             }
+            val value = TextView(this).apply {
+                textSize = 14f
+                gravity = Gravity.CENTER
+                setTextColor(0xFFF4F7FA.toInt())
+                background = focusTileBackground()
+                isFocusable = true
+                isClickable = true
+                setOnFocusChangeListener { view, focused -> applyGlassFocus(view, focused) }
+                fun refresh() { text = "$label: ${profilePrefs.getInt(key, default).coerceIn(min, max)}  ·  Ändern" }
+                refresh()
+                setOnClickListener {
+                    val current = profilePrefs.getInt(key, default).coerceIn(min, max)
+                    val next = if (current >= max) min else current + 1
+                    profilePrefs.edit().putInt(key, next).putInt("app_page", 0).apply()
+                    refresh()
+                    Toast.makeText(this@MainActivity, "$label auf $next gesetzt. Launcher wird aktualisiert.", Toast.LENGTH_SHORT).show()
+                    renderHome()
+                }
+            }
+            row.addView(value, LinearLayout.LayoutParams(-1, dp(46)))
+            panel.addView(row, LinearLayout.LayoutParams(-1, dp(48)).apply { bottomMargin = dp(6) })
         }
-        panel.addView(columns, LinearLayout.LayoutParams(-1, dp(48)))
+        addGridSetting("Apps pro Reihe", "app_columns", 3, 8, 5)
+        addGridSetting("Reihen pro Seite", "app_rows", 1, 6, 3)
+        panel.addView(TextView(this).apply {
+            text = "Weitere Apps erreichst du über die Seitenpfeile unter dem App-Raster."
+            textSize = 11f
+            setTextColor(0xFF91A4B8.toInt())
+            setPadding(0, dp(2), 0, dp(6))
+        })
     }
 
     private fun addSleepTimerSection(panel: LinearLayout) {
