@@ -76,6 +76,7 @@ class WallpaperRenderer(context: Context) : FrameLayout(context) {
     }
 
     fun setAnimatedSource(uri: Uri?) {
+        playbackGate.setAnimationAllowed(false)
         stopAndClearVideo()
         animationUri = uri
         prepared = false
