@@ -7,7 +7,8 @@ import java.net.URL
 
 data class SonyRemoteInfo(
     val supportedKeys: Set<String>,
-    val sleepTimerCode: String?
+    val sleepTimerCode: String?,
+    val powerOffCode: String?
 )
 
 class SonyBraviaClient(
@@ -25,6 +26,7 @@ class SonyBraviaClient(
         )
         val supported = linkedSetOf<String>()
         var sleepCode: String? = null
+        var powerOffCode: String? = null
         fun inspect(value: Any?) {
             when (value) {
                 is JSONObject -> {
@@ -41,6 +43,12 @@ class SonyBraviaClient(
                         ) {
                             sleepCode = code.takeIf { it.isNotBlank() }
                         }
+                        if (name.equals("PowerOff", ignoreCase = true) ||
+                            name.equals("Power Off", ignoreCase = true) ||
+                            name.equals("Sleep", ignoreCase = true)
+                        ) {
+                            powerOffCode = code.takeIf { it.isNotBlank() }
+                        }
                     }
                     val keys = value.keys()
                     while (keys.hasNext()) inspect(value.opt(keys.next()))
@@ -49,7 +57,7 @@ class SonyBraviaClient(
             }
         }
         inspect(response.opt("result"))
-        return SonyRemoteInfo(supported, sleepCode)
+        return SonyRemoteInfo(supported, sleepCode, powerOffCode)
     }
 
     fun sendIrcc(code: String) {
