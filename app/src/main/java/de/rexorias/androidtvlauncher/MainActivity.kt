@@ -948,13 +948,13 @@ class MainActivity : Activity() {
         }
         val ipInput = android.widget.EditText(this).apply {
             hint = "IP-Adresse des Sony-Fernsehers"
-            singleLine = true
+            isSingleLine = true
             inputType = android.text.InputType.TYPE_CLASS_TEXT
             setText(sonyPrefs.getString("ip", ""))
         }
         val keyInput = android.widget.EditText(this).apply {
             hint = "Pre-Shared Key"
-            singleLine = true
+            isSingleLine = true
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
             setText(sonyPrefs.getString("psk", ""))
         }
