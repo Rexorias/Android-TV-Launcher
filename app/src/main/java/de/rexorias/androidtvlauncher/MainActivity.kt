@@ -194,7 +194,7 @@ class MainActivity : Activity() {
         val appOrder = savedOrder.withIndex().associate { it.value to it.index }
         val visibleApps = catalog.loadApps().filterNot { it.packageName in hiddenPackages }
             .sortedWith(compareBy<LauncherApp> { appOrder[it.packageName] ?: Int.MAX_VALUE }.thenBy { it.title.lowercase() })
-        val appColumns = profilePrefs.getInt("app_columns", 4).coerceIn(4, 5)
+        val appColumns = profilePrefs.getInt("app_columns", 5).coerceIn(4, 5)
         val appRows = visibleApps.chunked(appColumns)
         appRows.forEach { rowApps ->
             val row = LinearLayout(this).apply {
@@ -334,7 +334,7 @@ class MainActivity : Activity() {
             content.addView(ImageView(this).apply { setImageBitmap(bitmap); contentDescription = "QR-Code zum Fotoimport" },
                 LinearLayout.LayoutParams(dp(260), dp(260)))
             content.addView(TextView(this).apply {
-                text = "1. Handy mit demselben WLAN verbinden.\n2. QR-Code mit der Kamera scannen.\n3. Foto auswählen, anpassen und übernehmen.\n\nPIN: ${session.pin}\n\nDie Verbindung ist nur für diesen Import aktiv."
+                text = "1. Handy mit demselben WLAN verbinden.\n2. QR-Code mit der Kamera scannen.\n3. Foto auswählen, anpassen und übernehmen.\n\nDie Verbindung ist nur für diesen Import aktiv."
                 textSize = 15f
                 setTextColor(0xFFE8EDF3.toInt())
                 setPadding(0, dp(12), 0, dp(8))
@@ -740,10 +740,10 @@ class MainActivity : Activity() {
             isFocusable = true
             isClickable = true
             setOnFocusChangeListener { view, focused -> applyGlassFocus(view, focused) }
-            fun update() { text = "Apps pro Reihe: ${profilePrefs.getInt("app_columns", 4)}  ·  Ändern" }
+            fun update() { text = "Apps pro Reihe: ${profilePrefs.getInt("app_columns", 5)}  ·  Ändern" }
             update()
             setOnClickListener {
-                val current = profilePrefs.getInt("app_columns", 4)
+                val current = profilePrefs.getInt("app_columns", 5)
                 val next = if (current == 4) 5 else 4
                 profilePrefs.edit().putInt("app_columns", next).apply()
                 Toast.makeText(this@MainActivity, "App-Anordnung auf $next pro Reihe gesetzt. Launcher bitte neu öffnen.", Toast.LENGTH_LONG).show()
