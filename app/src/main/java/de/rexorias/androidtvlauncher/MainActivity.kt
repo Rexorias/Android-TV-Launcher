@@ -136,6 +136,15 @@ class MainActivity : Activity() {
         root.addView(wallpaperHero, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
         ))
+        root.addView(View(this).apply {
+            isClickable = false
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(0x33101824, 0x55101824, 0xAA101722.toInt(), 0xE6101722.toInt())
+            )
+        }, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+        ))
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(24), 0, dp(24), dp(24))
@@ -1585,7 +1594,7 @@ class MainActivity : Activity() {
 
     private fun appTileBackground(focused: Boolean = false) = android.graphics.drawable.GradientDrawable(
         android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-        if (focused) intArrayOf(0xDDEAF3FA.toInt(), 0xBBD1DFEA.toInt())
+        if (focused) intArrayOf(0xDD526B83.toInt(), 0xDD344A61.toInt())
         else intArrayOf(0x552B3B4D, 0x33202C3A, 0x442E4052)
     ).apply {
         shape = android.graphics.drawable.GradientDrawable.RECTANGLE
