@@ -135,7 +135,13 @@ class MainActivity : Activity() {
         val topBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.END or Gravity.CENTER_VERTICAL
-            setPadding(0, dp(12), 0, dp(4))
+            setPadding(dp(10), dp(6), dp(10), dp(6))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = dp(28).toFloat()
+                setColor(0x55313D4B)
+                setStroke(dp(1), 0x66FFFFFF)
+            }
+            elevation = dp(8).toFloat()
         }
         val clock = android.widget.TextClock(this).apply {
             format24Hour = "HH:mm"
@@ -151,11 +157,11 @@ class MainActivity : Activity() {
         ))
         val controlButton = TextView(this).apply {
             text = "☷"
-            textSize = 21f
+            textSize = 20f
             gravity = Gravity.CENTER
             setTextColor(0xFFF4F7FA.toInt())
-            background = focusTileBackground()
-            setPadding(dp(14), dp(8), dp(14), dp(8))
+            background = controlSurfaceBackground(false)
+            setPadding(dp(12), dp(8), dp(12), dp(8))
             isFocusable = true
             isFocusableInTouchMode = true
             isClickable = true
@@ -180,11 +186,31 @@ class MainActivity : Activity() {
             isClickable = false
             background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(0x00000000, 0xB8101722.toInt(), 0xE6101722.toInt())
+                intArrayOf(0x00000000, 0x33101824, 0xC8101722.toInt(), 0xFF10151D.toInt())
             )
-        }, FrameLayout.LayoutParams(-1, dp(230), Gravity.BOTTOM))
+        }, FrameLayout.LayoutParams(-1, dp(205), Gravity.BOTTOM))
+        val heroCaption = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.BOTTOM
+            setPadding(dp(34), 0, dp(34), dp(24))
+            addView(TextView(this@MainActivity).apply {
+                text = "DEIN ZUHAUSE FÜR ENTERTAINMENT"
+                textSize = 10f
+                letterSpacing = 0.18f
+                setTextColor(0xFFD4DFEA.toInt())
+            })
+            addView(TextView(this@MainActivity).apply {
+                text = "Alles an einem Ort."
+                textSize = 27f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(0xFFFFFFFF.toInt())
+                setShadowLayer(dp(8).toFloat(), 0f, dp(2).toFloat(), 0x99000000.toInt())
+                setPadding(0, dp(5), 0, 0)
+            })
+        }
+        hero.addView(heroCaption, FrameLayout.LayoutParams(-1, dp(125), Gravity.BOTTOM))
         content.addView(hero, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, dp(460)
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(380)
         ).apply {
             // Wallpaper is full-bleed; app rows keep their normal side padding.
             marginStart = -dp(24)
@@ -205,6 +231,13 @@ class MainActivity : Activity() {
         val appPage = profilePrefs.getInt("app_page", 0).coerceIn(0, pageCount - 1)
         val pageApps = visibleApps.drop(appPage * pageSize).take(pageSize)
         val appRows = pageApps.chunked(appColumns)
+        content.addView(TextView(this).apply {
+            text = "Apps"
+            textSize = 21f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(0xFFF5F7FA.toInt())
+            setPadding(dp(2), dp(13), 0, dp(2))
+        })
         appRows.forEach { rowApps ->
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -236,7 +269,7 @@ class MainActivity : Activity() {
                     isFocusable = false
                     setPadding(0, 0, 0, 0)
                 }, FrameLayout.LayoutParams(dp(74), dp(74), Gravity.CENTER))
-                row.addView(tile, LinearLayout.LayoutParams(0, dp(96), 1f).apply {
+                row.addView(tile, LinearLayout.LayoutParams(0, dp(104), 1f).apply {
                     if (appIndex < rowApps.lastIndex) marginEnd = dp(10)
                 })
             }
@@ -642,12 +675,7 @@ class MainActivity : Activity() {
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(22), dp(22), dp(22), dp(22))
-            background = android.graphics.drawable.GradientDrawable().apply {
-                shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-                cornerRadius = dp(28).toFloat()
-                setColor(0xF20F1724.toInt())
-                setStroke(dp(1), 0x447E9DBA)
-            }
+            background = controlPanelBackground()
             elevation = dp(20).toFloat()
             isFocusable = true
             descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
@@ -1450,11 +1478,26 @@ class MainActivity : Activity() {
 
     private fun appTileBackground() = android.graphics.drawable.GradientDrawable(
         android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-        intArrayOf(0x20FFFFFF, 0x0CFFFFFF, 0x16B8D7F2)
+        intArrayOf(0x553D5267, 0x33233345, 0x443C5368)
     ).apply {
         shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-        cornerRadius = dp(19).toFloat()
-        setStroke(dp(1), 0x668EBBE8)
+        cornerRadius = dp(23).toFloat()
+        setStroke(dp(1), 0x668FAAC2)
+    }
+
+    private fun controlPanelBackground(): android.graphics.drawable.Drawable {
+        val alpha = (150 + glassStrength() * 0.65f).toInt().coerceIn(150, 218)
+        val edge = (105 + glassStrength()).coerceIn(105, 235)
+        return android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+            intArrayOf(
+                (alpha shl 24) or 0x002D3C4D,
+                ((alpha - 22) shl 24) or 0x00141E2B
+            )
+        ).apply {
+            cornerRadius = dp(30).toFloat()
+            setStroke(dp(1), (edge shl 24) or 0x00D5E7F5)
+        }
     }
 
     private fun focusTileBackground() = android.graphics.drawable.GradientDrawable().apply {
