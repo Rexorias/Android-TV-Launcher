@@ -590,39 +590,42 @@ class MainActivity : Activity() {
     private fun buildControlCenter(): LinearLayout {
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(18), dp(18), dp(18))
+            setPadding(dp(22), dp(22), dp(22), dp(22))
             background = android.graphics.drawable.GradientDrawable().apply {
                 shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-                cornerRadius = dp(24).toFloat()
-                setColor(0xF51A2A3D.toInt())
-                setStroke(dp(1), 0x889DB9D4.toInt())
+                cornerRadius = dp(28).toFloat()
+                setColor(0xF20F1724.toInt())
+                setStroke(dp(1), 0x447E9DBA)
             }
-            elevation = dp(18).toFloat()
+            elevation = dp(20).toFloat()
             isFocusable = true
             descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
         }
-        val header = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        header.addView(TextView(this).apply {
-            text = "Kontrollzentrum"
-            textSize = 23f
-            setTextColor(0xFFF4F7FA.toInt())
-        }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        panel.addView(header)
         panel.addView(TextView(this).apply {
-            text = "Gerätezugriff und Launcher-Steuerung"
-            textSize = 13f
-            setTextColor(0xFF9EACBA.toInt())
-            setPadding(0, dp(6), 0, dp(18))
+            text = "KONTROLLZENTRUM"
+            textSize = 11f
+            letterSpacing = 0.16f
+            setTextColor(0xFF91A6BA.toInt())
+        })
+        panel.addView(TextView(this).apply {
+            text = "Alles im Griff."
+            textSize = 25f
+            setTextColor(0xFFF5F8FC.toInt())
+            setPadding(0, dp(5), 0, dp(3))
+        })
+        panel.addView(TextView(this).apply {
+            text = "Geräte und Launcher schnell steuern"
+            textSize = 12f
+            setTextColor(0xFF9EADBD.toInt())
+            setPadding(0, 0, 0, dp(18))
         })
         addControlTileGrid(panel)
         panel.addView(TextView(this).apply {
-            text = "Deine Launcher-Einstellungen"
-            textSize = 17f
-            setTextColor(0xFFF4F7FA.toInt())
-            setPadding(0, dp(18), 0, dp(8))
+            text = "LAUNCHER"
+            textSize = 11f
+            letterSpacing = 0.14f
+            setTextColor(0xFF91A6BA.toInt())
+            setPadding(0, dp(20), 0, dp(8))
         })
         addHiddenAppsSection(panel)
         addAppGridSection(panel)
@@ -630,33 +633,33 @@ class MainActivity : Activity() {
         addWallpaperPerformanceSection(panel)
         addControlAction(panel, "Alle Einstellungen", "Systemeinstellungen des Fernsehers öffnen", Settings.ACTION_SETTINGS)
         panel.addView(TextView(this).apply {
-            text = "Änderungen an Systemfunktionen werden nur angeboten, wenn der Fernseher sie unterstützt."
-            textSize = 12f
-            setTextColor(0xFF9EACBA.toInt())
-            setPadding(0, dp(18), 0, 0)
+            text = "Systemaktionen hängen von den Funktionen des Fernsehers ab."
+            textSize = 11f
+            setTextColor(0xFF8294A7.toInt())
+            setPadding(0, dp(16), 0, 0)
         })
         val close = TextView(this).apply {
             text = "Schließen"
-            textSize = 15f
+            textSize = 13f
             gravity = Gravity.CENTER
-            setTextColor(0xFFF4F7FA.toInt())
-            background = focusTileBackground()
+            setTextColor(0xFFEAF1F8.toInt())
+            background = controlSurfaceBackground(true)
             isFocusable = true
-            setPadding(dp(12), dp(12), dp(12), dp(12))
+            isClickable = true
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            setOnFocusChangeListener { view, focused -> applyGlassFocus(view, focused) }
             setOnClickListener { closeControlCenter() }
         }
-        panel.addView(close, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(48)).apply {
-            topMargin = dp(20)
-        })
+        panel.addView(close, LinearLayout.LayoutParams(-1, dp(42)).apply { topMargin = dp(18) })
         return panel
     }
-
 
     private fun addControlTileGrid(panel: LinearLayout) {
         val entries = listOf(
             Triple("WLAN & Netzwerk", "Verbindung verwalten", Settings.ACTION_WIFI_SETTINGS),
-            Triple("Bild & Anzeige", "Anzeigeeinstellungen", Settings.ACTION_DISPLAY_SETTINGS),
+            Triple("Bluetooth", "Geräte verbinden", Settings.ACTION_BLUETOOTH_SETTINGS),
             Triple("Ton", "Audioausgabe", "launcher.audio_output"),
+            Triple("Bild", "Bild- und Anzeigeoptionen", Settings.ACTION_DISPLAY_SETTINGS),
             Triple("Hintergrundbild", "Bild auswählen und verwalten", "launcher.wallpaper"),
             Triple("Sleep-Timer", "15 Minuten starten", "launcher.sleep_cycle")
         )
@@ -669,19 +672,22 @@ class MainActivity : Activity() {
                 val tile = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL
                     gravity = Gravity.CENTER_VERTICAL
-                    setPadding(dp(16), dp(12), dp(12), dp(12))
-                    background = focusTileBackground()
+                    setPadding(dp(14), dp(10), dp(10), dp(10))
+                    background = controlSurfaceBackground(false)
                     isFocusable = true
                     isClickable = true
                     setOnClickListener {
-                        if (entry.third == "launcher.sleep_cycle") cycleSleepTimer()
-                        else openSystemSettings(entry.third)
+                        when (entry.third) {
+                            "launcher.sleep_cycle" -> cycleSleepTimer()
+                            "launcher.wallpaper" -> chooseWallpaperSource()
+                            else -> openSystemSettings(entry.third)
+                        }
                     }
                     setOnFocusChangeListener { view, focused -> applyGlassFocus(view, focused) }
                     addView(TextView(this@MainActivity).apply {
                         text = entry.first
-                        textSize = 15f
-                        setTextColor(0xFFF4F7FA.toInt())
+                        textSize = 14f
+                        setTextColor(0xFFF1F5FA.toInt())
                         maxLines = 1
                     })
                     addView(TextView(this@MainActivity).apply {
@@ -689,19 +695,17 @@ class MainActivity : Activity() {
                             sleepQuickDetail = this
                             if (sleepTimer.isRunning()) "Timer läuft" else "15 Minuten starten"
                         } else entry.second
-                        textSize = 11f
-                        setTextColor(0xFFB7C4D0.toInt())
+                        textSize = 10.5f
+                        setTextColor(0xFF91A4B8.toInt())
                         setPadding(0, dp(4), 0, 0)
                         maxLines = 1
                     })
                 }
-                row.addView(tile, LinearLayout.LayoutParams(0, dp(66), 1f).apply {
-                    if (index == 0) marginEnd = dp(10)
+                row.addView(tile, LinearLayout.LayoutParams(0, dp(62), 1f).apply {
+                    if (index == 0) marginEnd = dp(8)
                 })
             }
-            panel.addView(row, LinearLayout.LayoutParams(-1, dp(66)).apply {
-                bottomMargin = dp(10)
-            })
+            panel.addView(row, LinearLayout.LayoutParams(-1, dp(62)).apply { bottomMargin = dp(8) })
         }
     }
 
@@ -1068,8 +1072,27 @@ class MainActivity : Activity() {
     }
 
     private fun applyGlassFocus(view: View, focused: Boolean) {
-        view.background = if (focused) glassFocusBackground() else focusTileBackground()
-        view.elevation = if (focused && (currentPreset != PerformancePreset.CUSTOM || customProfile().shadows)) dp(12).toFloat() else 0f
+        view.background = controlSurfaceBackground(focused)
+        view.elevation = if (focused && (currentPreset != PerformancePreset.CUSTOM || customProfile().shadows)) dp(9).toFloat() else dp(1).toFloat()
+        if (focused) {
+            view.scaleX = 1.025f
+            view.scaleY = 1.025f
+        } else {
+            view.scaleX = 1f
+            view.scaleY = 1f
+        }
+    }
+
+    private fun controlSurfaceBackground(focused: Boolean): android.graphics.drawable.Drawable {
+        val fill = if (focused) 0x354B6A86 else 0x1EFFFFFF
+        val stroke = if (focused) 0xB5C8DDF0.toInt() else 0x2EFFFFFF
+        return android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+            intArrayOf(fill, if (focused) 0x25415B75 else 0x12FFFFFF)
+        ).apply {
+            cornerRadius = dp(17).toFloat()
+            setStroke(dp(1), stroke)
+        }
     }
 
     private fun glassFocusBackground(): android.graphics.drawable.Drawable {
