@@ -8,7 +8,7 @@
 - Added independent app-grid controls for 3 to 8 columns and 1 to 6 rows per page, with page navigation so all installed apps remain reachable.
 
 ## Still to implement and validate for Beta 0.6
-- Implement and test the Sony XR-65X94J native Sleep Timer bridge over IP Control / IRCC. The current launcher countdown still does not switch the TV to standby; the new research and test requirements are in `docs/sleep-timer-research.md`.
+- Added a first Sony BRAVIA IP Control connection probe and SleepTimer command discovery UI. Actual XR-65X94J connection, menu behavior, and automatic duration selection still need on-device testing. The current launcher countdown still does not switch the TV to standby; see `docs/sleep-timer-research.md`.
 - Replace the current low-quality static wallpaper selection with a curated, high-quality library. Plume's wallpaper pack and gallery patterns are reference material; each image must be checked for its own reuse rights before inclusion.
 - Complete the unified wallpaper picker with separate **Statische Hintergründe** and **Ambient Studio** sections, consistent remote navigation, useful previews, and a clear selected state.
 - Improve Ambient Studio playback, loop behavior, resource handling, and pause / resume when another app is opened. Verify decoder behavior on the Sony XR-65X94J before claiming seamless resume.
