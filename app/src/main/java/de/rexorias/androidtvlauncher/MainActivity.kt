@@ -721,57 +721,118 @@ class MainActivity : Activity() {
     }
 
     private fun addControlTileGrid(panel: LinearLayout) {
-        val entries = listOf(
-            Triple("WLAN & Netzwerk", "Verbindung verwalten", Settings.ACTION_WIFI_SETTINGS),
-            Triple("Bluetooth", "Geräte verbinden", Settings.ACTION_BLUETOOTH_SETTINGS),
-            Triple("Ton", "Audioausgabe", "launcher.audio_output"),
-            Triple("Anzeige", "Android-Anzeigeeinstellungen", Settings.ACTION_DISPLAY_SETTINGS),
-            Triple("Hintergrundbild", "Bild auswählen und verwalten", "launcher.wallpaper"),
-            Triple("Sleep-Timer", "15 Minuten starten", "launcher.sleep_cycle")
+        panel.addView(TextView(this).apply {
+            text = "SCHNELLZUGRIFF"
+            textSize = 10.5f
+            letterSpacing = 0.15f
+            setTextColor(0xFF91A6BA.toInt())
+            setPadding(0, 0, 0, dp(9))
+        })
+
+        val quickActions = listOf(
+            Triple("⌁", "WLAN", Settings.ACTION_WIFI_SETTINGS),
+            Triple("◉", "Bluetooth", Settings.ACTION_BLUETOOTH_SETTINGS),
+            Triple("♫", "Ton", "launcher.audio_output")
         )
-        entries.chunked(2).forEach { pair ->
+        val quickRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        quickActions.forEachIndexed { index, action ->
+            val tile = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setPadding(dp(5), dp(8), dp(5), dp(7))
+                background = controlSurfaceBackground(false)
+                isFocusable = true
+                isClickable = true
+                contentDescription = when (action.first) {
+                    "⌁" -> "WLAN und Netzwerk"
+                    "◉" -> "Bluetooth-Geräte verbinden"
+                    else -> "Ton und Audioausgabe"
+                }
+                setOnClickListener { openSystemSettings(action.third) }
+                setOnFocusChangeListener { view, focused -> applyGlassFocus(view, focused) }
+                addView(TextView(this@MainActivity).apply {
+                    text = action.first
+                    textSize = 20f
+                    gravity = Gravity.CENTER
+                    setTextColor(0xFFEAF3FC.toInt())
+                }, LinearLayout.LayoutParams(-1, dp(27)))
+                addView(TextView(this@MainActivity).apply {
+                    text = action.second
+                    textSize = 10.5f
+                    gravity = Gravity.CENTER
+                    setTextColor(0xFFB8C7D6.toInt())
+                    maxLines = 1
+                }, LinearLayout.LayoutParams(-1, dp(20)))
+            }
+            quickRow.addView(tile, LinearLayout.LayoutParams(0, dp(62), 1f).apply {
+                if (index > 0) marginStart = dp(7)
+            })
+        }
+        panel.addView(quickRow, LinearLayout.LayoutParams(-1, dp(62)))
+
+        panel.addView(TextView(this).apply {
+            text = "EINSTELLUNGEN"
+            textSize = 10.5f
+            letterSpacing = 0.15f
+            setTextColor(0xFF91A6BA.toInt())
+            setPadding(0, dp(18), 0, dp(8))
+        })
+
+        val settings = listOf(
+            Triple("Anzeige", "Bildschirm- und Anzeigeeinstellungen", Settings.ACTION_DISPLAY_SETTINGS),
+            Triple("Hintergrundbild", "Hintergründe und Ambient Studio", "launcher.wallpaper"),
+            Triple("Sleep-Timer", "Schnell starten oder Laufzeit ändern", "launcher.sleep_cycle")
+        )
+        settings.forEach { entry ->
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-            }
-            pair.forEachIndexed { index, entry ->
-                val tile = LinearLayout(this).apply {
+                setPadding(dp(14), 0, dp(12), 0)
+                background = controlSurfaceBackground(false)
+                isFocusable = true
+                isClickable = true
+                contentDescription = entry.first + ". " + entry.second
+                setOnFocusChangeListener { view, focused -> applyGlassFocus(view, focused) }
+                setOnClickListener {
+                    when (entry.third) {
+                        "launcher.wallpaper" -> chooseWallpaperSource()
+                        "launcher.sleep_cycle" -> cycleSleepTimer()
+                        else -> openSystemSettings(entry.third)
+                    }
+                }
+                addView(LinearLayout(this@MainActivity).apply {
                     orientation = LinearLayout.VERTICAL
                     gravity = Gravity.CENTER_VERTICAL
-                    setPadding(dp(14), dp(10), dp(10), dp(10))
-                    background = controlSurfaceBackground(false)
-                    isFocusable = true
-                    isClickable = true
-                    setOnClickListener {
-                        when (entry.third) {
-                            "launcher.sleep_cycle" -> cycleSleepTimer()
-                            "launcher.wallpaper" -> chooseWallpaperSource()
-                            else -> openSystemSettings(entry.third)
-                        }
-                    }
-                    setOnFocusChangeListener { view, focused -> applyGlassFocus(view, focused) }
                     addView(TextView(this@MainActivity).apply {
                         text = entry.first
-                        textSize = 14f
+                        textSize = 13.5f
                         setTextColor(0xFFF1F5FA.toInt())
                         maxLines = 1
                     })
                     addView(TextView(this@MainActivity).apply {
                         text = if (entry.third == "launcher.sleep_cycle") {
                             sleepQuickDetail = this
-                            if (sleepTimer.isRunning()) "Timer läuft" else "15 Minuten starten"
+                            if (sleepTimer.isRunning()) "Timer läuft" else entry.second
                         } else entry.second
                         textSize = 10.5f
                         setTextColor(0xFF91A4B8.toInt())
-                        setPadding(0, dp(4), 0, 0)
+                        setPadding(0, dp(3), 0, 0)
                         maxLines = 1
                     })
-                }
-                row.addView(tile, LinearLayout.LayoutParams(0, dp(62), 1f).apply {
-                    if (index == 0) marginEnd = dp(8)
-                })
+                }, LinearLayout.LayoutParams(0, -2, 1f))
+                addView(TextView(this@MainActivity).apply {
+                    text = "›"
+                    textSize = 23f
+                    gravity = Gravity.CENTER
+                    setTextColor(0xFF91A6BA.toInt())
+                }, LinearLayout.LayoutParams(dp(20), -1))
             }
-            panel.addView(row, LinearLayout.LayoutParams(-1, dp(62)).apply { bottomMargin = dp(8) })
+            panel.addView(row, LinearLayout.LayoutParams(-1, dp(52)).apply {
+                bottomMargin = dp(6)
+            })
         }
     }
 
