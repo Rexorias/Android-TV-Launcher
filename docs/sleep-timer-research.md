@@ -60,3 +60,31 @@ The repository now contains an initial launcher timer implementation:
 - The receiver records expiry but deliberately does not attempt to power off the TV.
 
 This is an initial implementation, not yet a verified release. The custom-duration input is not implemented yet. Reboot restoration is not implemented yet. The countdown and alarm behavior still need an Android build and on-device testing. No Sony standby or native TV timer integration is claimed.
+
+## Sony XR-65X94J: model-specific integration research (2027-01-01)
+
+### Confirmed native capability
+Sony's product specification for the XR-65X94J lists a Sleep Timer. Sony's model-specific support material describes the native choices as 15, 30, 45, 60, 90, and 120 minutes. The native timer is the preferred power-off mechanism because the TV itself owns the timer and standby transition.
+
+### Candidate remote-control bridge
+Sony's Android TV IP Remote documentation describes IP Control authentication with a Pre-Shared Key and Simple IP Control. Sony's BRAVIA IP control documentation describes IRCC-IP, which emulates remote-control button presses over the local network. Sony's remote-controller information API can be queried at runtime to discover the IRCC commands supported by the actual TV.
+
+A SleepTimer IRCC code is reported by community implementations for some BRAVIA models. This is a candidate only, not proof that the XR-65X94J exposes it. The launcher must query getRemoteControllerInfo and check whether a SleepTimer command is present. Do not hardcode an assumed command as universally supported.
+
+### Proposed implementation path
+1. Add an optional Sony TV connection setup in the launcher. The user explicitly enables IP Control on the TV and supplies its local IP address and Pre-Shared Key. Keep credentials in private app storage and never log them.
+2. Probe the TV using getSystemInformation and getRemoteControllerInfo. Clearly report connection/authentication status and whether SleepTimer is exposed.
+3. If SleepTimer is available, send the corresponding IRCC button press to open the TV's native Sleep Timer interface. Verify the exact interaction on the XR-65X94J.
+4. Investigate whether the native timer can be selected and confirmed by a deterministic sequence of IRCC navigation commands. This must be validated against the actual on-screen menu and starting focus state. If the menu cannot be queried reliably, do not silently guess the selection.
+5. Prefer the TV's native choices (15-120 minutes) for a true unattended standby timer. Keep the launcher's own 150-220 minute countdown clearly labelled as countdown-only unless a separately verified standby action exists.
+6. If native selection cannot be automated reliably, provide a truthful assisted mode: open the Sony timer menu and ask the user to confirm the desired duration on the TV. Do not report the TV timer as armed until that confirmation is known.
+
+### Requirements and security
+- TV and launcher must be on the same trusted local network.
+- IP Control / authentication must be enabled on the TV. Sony's IP Remote guide documents Pre-Shared Key setup for Android TV models.
+- Use runtime command discovery and bounded network timeouts. Handle TV offline, authentication failure, and unsupported command separately.
+- Do not expose the PSK in logs, diagnostics, QR codes, or repository files.
+- Sony's professional-display REST API is not by itself proof that every consumer XR model supports every power endpoint. Use only the remote-control interface confirmed by the XR-65X94J.
+
+### Current status
+The launcher currently schedules its own AlarmManager countdown and records expiry only. It does not power off the TV. The Sony IRCC/IP-Control route is a promising, model-specific integration to prototype next; it has not yet been tested against the user's TV.
