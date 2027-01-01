@@ -94,3 +94,10 @@ The launcher currently schedules its own AlarmManager countdown and records expi
 - The PSK is stored in app-private SharedPreferences and is not printed in diagnostics. The TV address and PSK are only used for local-network communication.
 - The app currently permits cleartext HTTP because Sony's documented IRCC-IP endpoint uses HTTP. This should be restricted as narrowly as practical and used only on a trusted home network.
 - The connection probe is not yet verified on the user's XR-65X94J. No SleepTimer IRCC command is sent automatically yet; the next stage is to confirm that the TV exposes it and observe exactly what the command opens.
+### Important IRCC command ambiguity
+Sony's published REST API reference lists `SleepTimer` and `PowerOff` / `Sleep` with the same IRCC code in its generic appendix. That means a discovered command named `SleepTimer` must not automatically be assumed to open the timer-duration menu. The prototype now compares the discovered SleepTimer code with PowerOff / Sleep and explicitly refuses to send it blindly when the codes match. In that case, use the documented native menu route (Input → Timers & Clock → Sleep timer) and test remote navigation separately.
+
+Relevant Sony documentation:
+- IRCC-IP protocol and authentication: https://pro-bravia.sony.net/remote-display-control/ircc-ip/
+- REST API `getRemoteControllerInfo` response structure and command aliases: https://pro-bravia.sony.net/remote-display-control/rest-api/reference/
+- Sony Help Guide for Timers & Clock and Sleep timer: https://helpguide.sony.net/tv/musltn1/v1/en-003/print.html
