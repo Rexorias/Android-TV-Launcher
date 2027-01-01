@@ -65,7 +65,7 @@ class SonyBraviaClient(
             connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
             val status = connection.responseCode
             if (status !in 200..299) throw IllegalStateException("Sony IRCC antwortet mit HTTP $status")
-            connection.inputStream.use { it.copyTo(java.io.OutputStream.nullOutputStream()) }
+            connection.inputStream.use { input -> while (input.read() != -1) { /* drain response */ } }
         } finally {
             connection.disconnect()
         }
