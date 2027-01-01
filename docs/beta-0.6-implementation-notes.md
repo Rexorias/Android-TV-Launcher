@@ -5,6 +5,7 @@
 - Added a bounded 96 MiB disk cache for downloaded wallpaper images. Cached images are decoded from disk at a sampled resolution rather than downloaded again for every preview / selection.
 - Added explicit HTTP status handling and connection cleanup for wallpaper image downloads.
 - Kept animated wallpapers disabled in the Medium / balanced performance profile. Animated playback remains available through Max and the independently enabled Custom profile, subject to device capability checks.
+- Added independent app-grid controls for 3 to 8 columns and 1 to 6 rows per page, with page navigation so all installed apps remain reachable.
 
 ## Still to implement and validate for Beta 0.6
 - Replace the current low-quality static wallpaper selection with a curated, high-quality library. Plume's wallpaper pack and gallery patterns are reference material; each image must be checked for its own reuse rights before inclusion.
