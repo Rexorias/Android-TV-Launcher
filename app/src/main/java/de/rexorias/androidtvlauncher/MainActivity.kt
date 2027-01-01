@@ -225,9 +225,9 @@ class MainActivity : Activity() {
                     scaleType = ImageView.ScaleType.FIT_CENTER
                     contentDescription = app.title
                     isFocusable = false
-                    setPadding(dp(4), dp(4), dp(4), dp(4))
-                }, FrameLayout.LayoutParams(dp(58), dp(58), Gravity.CENTER))
-                row.addView(tile, LinearLayout.LayoutParams(0, dp(82), 1f).apply {
+                    setPadding(0, 0, 0, 0)
+                }, FrameLayout.LayoutParams(dp(74), dp(74), Gravity.CENTER))
+                row.addView(tile, LinearLayout.LayoutParams(0, dp(96), 1f).apply {
                     if (appIndex < rowApps.lastIndex) marginEnd = dp(10)
                 })
             }
@@ -1215,11 +1215,13 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun appTileBackground() = android.graphics.drawable.GradientDrawable().apply {
+    private fun appTileBackground() = android.graphics.drawable.GradientDrawable(
+        android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+        intArrayOf(0x20FFFFFF, 0x0CFFFFFF, 0x16B8D7F2)
+    ).apply {
         shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-        cornerRadius = dp(15).toFloat()
-        setColor(0x332D4052.toInt())
-        setStroke(dp(1), 0x337F9AAF)
+        cornerRadius = dp(19).toFloat()
+        setStroke(dp(1), 0x668EBBE8)
     }
 
     private fun focusTileBackground() = android.graphics.drawable.GradientDrawable().apply {
