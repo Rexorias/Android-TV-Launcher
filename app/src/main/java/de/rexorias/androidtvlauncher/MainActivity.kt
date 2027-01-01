@@ -128,10 +128,18 @@ class MainActivity : Activity() {
 
     private fun renderHome() {
         val root = FrameLayout(this)
+        // The wallpaper is a full-screen 16:9 canvas behind the complete home view,
+        // not a cropped banner that ends above the app catalogue.
+        wallpaperHero = WallpaperRenderer(this).apply {
+            contentDescription = "Ausgewähltes 4K-Hintergrundbild"
+        }
+        root.addView(wallpaperHero, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+        ))
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(24), 0, dp(24), dp(24))
-            setBackgroundColor(0xFF10151D.toInt())
+            setBackgroundColor(android.graphics.Color.TRANSPARENT)
             isFocusable = true
         }
         val topBar = LinearLayout(this).apply {
@@ -173,14 +181,8 @@ class MainActivity : Activity() {
         }
         topBar.addView(controlButton, LinearLayout.LayoutParams(dp(48), dp(48)))
         val hero = FrameLayout(this).apply {
-            setBackgroundColor(0xFF10151D.toInt())
+            setBackgroundColor(android.graphics.Color.TRANSPARENT)
         }
-        wallpaperHero = WallpaperRenderer(this).apply {
-            contentDescription = "Ausgewähltes Hintergrundbild"
-        }
-        hero.addView(wallpaperHero, FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
-        ))
         hero.addView(topBar, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, dp(58), Gravity.TOP
         ))
@@ -266,9 +268,24 @@ class MainActivity : Activity() {
                     scaleType = ImageView.ScaleType.FIT_CENTER
                     contentDescription = app.title
                     isFocusable = false
-                    setPadding(0, 0, 0, 0)
-                }, FrameLayout.LayoutParams(dp(74), dp(74), Gravity.CENTER))
-                row.addView(tile, LinearLayout.LayoutParams(0, dp(104), 1f).apply {
+                }, FrameLayout.LayoutParams(dp(72), dp(72), Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
+                    topMargin = dp(9)
+                })
+                tile.addView(TextView(this).apply {
+                    text = app.title
+                    textSize = 11.5f
+                    gravity = Gravity.CENTER
+                    maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                    setTextColor(0xFFE9EEF4.toInt())
+                    setPadding(dp(5), 0, dp(5), 0)
+                    isFocusable = false
+                }, FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT, dp(27), Gravity.BOTTOM
+                ).apply {
+                    bottomMargin = dp(5)
+                })
+                row.addView(tile, LinearLayout.LayoutParams(0, dp(124), 1f).apply {
                     if (appIndex < rowApps.lastIndex) marginEnd = dp(10)
                 })
             }
@@ -490,7 +507,7 @@ class MainActivity : Activity() {
                             progress.text = "Hintergrund wird übernommen …"
                             progress.text = "Bild wird geladen …"
                             item.isEnabled = false
-                            wallpaperLibrary.loadBitmap(wallpaper.imageUrl, maxWidth = 1920) { bitmap ->
+                            wallpaperLibrary.loadBitmap(wallpaper.imageUrl, maxWidth = 3840) { bitmap ->
                                 runOnUiThread {
                                     if (!dialog.isShowing) return@runOnUiThread
                                     if (bitmap == null) {
@@ -1297,7 +1314,8 @@ class MainActivity : Activity() {
     private fun effects(): LauncherEffects = if (currentPreset == PerformancePreset.CUSTOM) customProfile().effects() else LauncherEffects.forPreset(currentPreset)
 
     private fun animateAppFocus(view: View, focused: Boolean) {
-        applyGlassFocus(view, focused)
+        view.background = appTileBackground(focused)
+        view.elevation = if (focused) dp(12).toFloat() else dp(2).toFloat()
         if (!effects().appTransitions) {
             view.animate().cancel()
             view.alpha = if (focused) 1f else 0.88f
@@ -1565,13 +1583,14 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun appTileBackground() = android.graphics.drawable.GradientDrawable(
+    private fun appTileBackground(focused: Boolean = false) = android.graphics.drawable.GradientDrawable(
         android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-        intArrayOf(0x553D5267, 0x33233345, 0x443C5368)
+        if (focused) intArrayOf(0xDDEAF3FA.toInt(), 0xBBD1DFEA.toInt())
+        else intArrayOf(0x552B3B4D, 0x33202C3A, 0x442E4052)
     ).apply {
         shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-        cornerRadius = dp(23).toFloat()
-        setStroke(dp(1), 0x668FAAC2)
+        cornerRadius = dp(if (focused) 25 else 22).toFloat()
+        setStroke(dp(if (focused) 2 else 1), if (focused) 0xFFF3F8FC.toInt() else 0x668FAAC2)
     }
 
     private fun controlPanelBackground(): android.graphics.drawable.Drawable {
