@@ -12,7 +12,6 @@
 - Replace the current low-quality static wallpaper selection with a curated, high-quality library. Plume's wallpaper pack and gallery patterns are reference material; each image must be checked for its own reuse rights before inclusion.
 - Complete the unified wallpaper picker with separate **Statische Hintergründe** and **Ambient Studio** sections, consistent remote navigation, useful previews, and a clear selected state.
 - Improve Ambient Studio playback, loop behavior, resource handling, and pause / resume when another app is opened. Verify decoder behavior on the Sony XR-65X94J before claiming seamless resume.
-- Add independent, usable horizontal and vertical app-grid arrangement controls.
 - Audit Control Center actions and layout ordering; remove or clearly disable actions that cannot actually be performed on supported TVs.
 - Improve Continue Watching artwork loading and caching without inventing artwork when a provider does not supply it.
 - Run the Android debug build and test the APK on the Sony XR-65X94J. A successful CI build is not a substitute for hardware validation.
