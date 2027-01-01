@@ -1142,14 +1142,13 @@ class MainActivity : Activity() {
         }
         try {
             if (action == "launcher.audio_output") {
-                // Sony's dedicated Audioausgabe entry is a separate package.
-                // Do not fall back to configsettings.SoundSettingActivity: that opens
-                // the general sound-settings panel, not the output-device selector.
-                val audioOutputIntent =
-                    packageManager.getLeanbackLaunchIntentForPackage("com.sony.dtv.audiooutput")
-                        ?: packageManager.getLaunchIntentForPackage("com.sony.dtv.audiooutput")
-                        ?: throw IllegalStateException("Sony-Audioausgabe-Einstieg nicht verfügbar")
-                startActivity(audioOutputIntent)
+                // Open Sony's speaker / audio-system selection dialog directly.
+                // This activity is a candidate for the XR-65X94J and must be
+                // validated on the TV before treating the shortcut as confirmed.
+                startActivity(Intent().setClassName(
+                    "com.android.tv.settings",
+                    "com.sony.dtv.settings.sound.SpeakerDialogActivity"
+                ))
             } else {
                 startActivity(Intent(action))
             }
