@@ -89,20 +89,20 @@ class WatchNextRepository(private val context: Context) {
         return try {
             val channels = linkedMapOf<Long, Pair<String, String>>()
             val channelProjection = arrayOf(
-                TvContract.PreviewChannels._ID,
-                TvContract.PreviewChannels.COLUMN_PACKAGE_NAME,
-                TvContract.PreviewChannels.COLUMN_DISPLAY_NAME
+                CHANNEL_ID,
+                CHANNEL_PACKAGE,
+                CHANNEL_DISPLAY_NAME
             )
             context.contentResolver.query(
-                TvContract.PreviewChannels.CONTENT_URI,
+                CHANNELS_URI,
                 channelProjection,
                 null,
                 null,
                 null
             )?.use { cursor ->
-                val idCol = cursor.getColumnIndexOrThrow(TvContract.PreviewChannels._ID)
-                val packageCol = cursor.getColumnIndexOrThrow(TvContract.PreviewChannels.COLUMN_PACKAGE_NAME)
-                val nameCol = cursor.getColumnIndexOrThrow(TvContract.PreviewChannels.COLUMN_DISPLAY_NAME)
+                val idCol = cursor.getColumnIndexOrThrow(CHANNEL_ID)
+                val packageCol = cursor.getColumnIndexOrThrow(CHANNEL_PACKAGE)
+                val nameCol = cursor.getColumnIndexOrThrow(CHANNEL_DISPLAY_NAME)
                 while (cursor.moveToNext()) {
                     val id = cursor.getLong(idCol)
                     val pkg = cursor.getString(packageCol).orEmpty()
@@ -196,5 +196,11 @@ class WatchNextRepository(private val context: Context) {
     private fun android.database.Cursor.longOrZero(index: Int): Long =
         if (isNull(index)) 0L else getLong(index)
 
-    private companion object { const val TAG = "WatchNextRepository" }
+    private companion object {
+        const val TAG = "WatchNextRepository"
+        val CHANNELS_URI = android.net.Uri.parse("content://android.media.tv/preview_channels")
+        const val CHANNEL_ID = "_id"
+        const val CHANNEL_PACKAGE = "package_name"
+        const val CHANNEL_DISPLAY_NAME = "display_name"
+    }
 }
