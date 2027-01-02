@@ -212,11 +212,11 @@ Erste Umsetzung:
 - [x] Quelle transparent als 24 lizenzfreie 1920×1080-Illustrationen mit stillen und animierten Varianten beschreiben; nicht als fotorealistische Premium-Aufnahmen ausgeben.
 - [x] Katalog-HTTP-Fehler mit Statuscode melden und User-Agent auf Version 0.7 aktualisieren.
 - [x] Fotoimport-Hinweis an den neuen Originaldatei-Transfer angepasst.
-- [x] Zwei neue Commons-Fotogalerien eingebunden: „Aquarium & Unterwasser“ (Category:Underwater photographs of aquaria) und „Kamin & Feuer“ (Category:Fireplaces with fire).
+- [x] Vier neue Commons-Fotogalerien eingebunden: „Aquarium & Unterwasser“ (Category:Underwater photographs of aquaria), „Kamin & Feuer“ (Category:Fireplaces with fire), „Natur & Landschaft“ (Category:Quality images of landscapes) und „Städte & Skylines“ (Category:Cityscapes).
 - [x] Pro Commons-Datei Urheber, konkrete Lizenzbezeichnung, Lizenz-URL soweit vorhanden, Original-URL und Bildabmessungen aus den Metadaten übernehmen; Dateien ohne konkrete Lizenzangabe werden nicht in die Galerie aufgenommen.
-- [x] Die Kategorien wurden anhand der tatsächlichen Wikimedia-Commons-Kategorien geprüft. Referenzen: https://commons.wikimedia.org/wiki/Category:Underwater_photographs_of_aquaria und https://commons.wikimedia.org/wiki/Category:Fireplaces_with_fire.
+- [x] Die Kategorien wurden anhand der tatsächlichen Wikimedia-Commons-Kategorien geprüft. Referenzen: https://commons.wikimedia.org/wiki/Category:Underwater_photographs_of_aquaria, https://commons.wikimedia.org/wiki/Category:Fireplaces_with_fire, https://commons.wikimedia.org/wiki/Category:Quality_images_of_landscapes und https://commons.wikimedia.org/wiki/Category:Cityscapes.
 - [x] Pexels nicht als direkte Wallpaper-Weiterverteilungsquelle verwenden: Die Pexels-Lizenz untersagt die Weiterverteilung auf anderen Stockfoto-/Wallpaper-Plattformen. Referenz: https://www.pexels.com/de-de/license/.
-- [ ] CI-Build der Galerie-/Metadatenänderungen (GitHub Actions Runs #236 und #237 laufen).
+- [ ] CI-Build der Galerie-/Metadatenänderungen (letzte CI-Rückmeldung für frühere Metadatenänderung noch in Arbeit; finaler Lauf für den neuesten Stand wird geprüft).
 - [ ] Zusätzliche hochwertige Foto-/Videoquellen für Natur und Städte prüfen; Lizenz, Originalauflösung, direkte Download-URL und Codec müssen vor Integration bestätigt werden.
 - [ ] Sony-Decoder-/Video- und Galerieprüfung ausschließlich im gebündelten Abschlusstest.
 
