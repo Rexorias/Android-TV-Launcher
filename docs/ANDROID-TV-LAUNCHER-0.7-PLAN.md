@@ -405,3 +405,12 @@ Jedes Arbeitspaket erhält einen Eintrag mit:
 - Status OFFEN / CODE / CI / TV / BLOCKIERT.
 
 Keine Arbeitspakete als erledigt markieren, wenn nur die Oberfläche oder ein Codepfad existiert.
+
+
+## Bereinigung der nicht funktionierenden Effektregler
+
+- Entfernt: Regler für App-Fokus-Animation, Kontrollzentrum-Animation, Schatten und Animationshintergrund. Die zugehörigen Performance-Presets Mini, Medium, Max und Custom werden nicht mehr als Launcher-Einstellung verwendet.
+- Entfernt: nicht funktionierende Deckkraft-/Leistungssteuerung; die Glasdarstellung nutzt einen festen, abgestimmten Standardwert.
+- Beibehalten: umschaltbare Glasstile Clear, Steel und Crystal.
+- Ergänzt: Aurora und Smoke als zusätzliche rein visuelle Glasvarianten. Alle Varianten teilen dieselbe feste Fokus- und Kontrollzentrum-Animation; es gibt keine separaten Regler dafür.
+- Die tatsächliche Darstellung der neuen Stile muss im abschließenden Sony-Akzeptanztest geprüft werden.
