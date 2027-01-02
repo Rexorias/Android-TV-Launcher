@@ -141,11 +141,12 @@ Umsetzung auf `beta-0.7-development`:
 - [x] Vorhandene Android-TV-Banner werden jetzt bevorzugt; normale Icons bleiben der Fallback.
 - [x] Fokusanimation moderat angepasst: 1,055 Skalierung, 200 ms beim Fokussieren, 160 ms beim Verlassen.
 - [x] Clipping an den Grid-/Scroll-Containern für die Fokusbewegung gelockert.
-- [ ] CI-/Compile-Prüfung.
+- [ ] CI-/Compile-Prüfung. Der Workflow wurde für Pushes auf `beta-0.7-development` erweitert; für die bisherigen Commits wurde noch kein passender Push-Run zurückgegeben.
 - [ ] Fernbedienungs- und Layoutprüfung auf dem Sony XR-65X94J.
 - [ ] Bestätigung der tatsächlichen Bannerqualität und Skalierung auf dem Fernseher.
 
 Code-Commit: `bb1c8a0bbeee1865dd64f84506b15e2ba380fbb3`.
+CI-Konfiguration: Commit `6e02d9004651ef50e9d541c1853d805988980701` ergänzt `beta-0.7-development` als Push-Branch im Android-Build-Workflow.
 
 ### Arbeitspaket 2 — Glass-Effekt und visuelles System
 - [ ] Glass-Effekt auf App-Kacheln, Icon-Karten und Control Center konsistent anwenden.
