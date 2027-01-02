@@ -153,13 +153,13 @@ Code-Commit: `bb1c8a0bbeee1865dd64f84506b15e2ba380fbb3`.
 CI-Konfiguration: Commit `6e02d9004651ef50e9d541c1853d805988980701` ergänzt `beta-0.7-development` als Push-Branch im Android-Build-Workflow.
 
 ### Arbeitspaket 2 — Glass-Effekt und visuelles System
-Status: **CODE** (CI- und TV-Prüfung ausstehend)
+Status: **CI** (gebündelte TV-Prüfung am Ende ausstehend)
 
 Erste Umsetzung auf `beta-0.7-development`:
 - [x] App-Kacheln verwenden jetzt dieselben gespeicherten Glass-Einstellungen wie die übrigen Glass-Flächen: CLEAR, FROSTED und CRYSTAL beeinflussen Füllung und Kanten.
 - [x] Der Deckkraft-Slider aktualisiert App-Kacheln gezielt, ohne deren Hintergrund versehentlich durch den Control-Center-Stil zu ersetzen.
 - [x] App-Kacheln sind für die gezielte Aktualisierung markiert; andere fokussierbare Oberflächen behalten ihren Control-Center-Hintergrund.
-- [ ] CI-/Compile-Prüfung.
+- [x] GitHub Actions Android-Debug-Build erfolgreich (Run #229, Commit `18b7f49423f38cde137b65d7e65e23d16b26be1f`).
 - [ ] Sichtprüfung auf dem Sony XR-65X94J: Lesbarkeit, Kontrast, Kanten und Wirkung der drei Stile (gebündelter Abschlusstest).
 - [ ] Prüfen, ob ein echter Hintergrund-Blur auf Android TV 12 performant und technisch sinnvoll umsetzbar ist. Die aktuelle Änderung erzeugt weiterhin einen transluzenten Glass-Look, keinen nachgewiesenen Echtzeit-Blur.
 
