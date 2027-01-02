@@ -747,6 +747,7 @@ class MainActivity : Activity() {
         addHiddenAppsSection(panel)
         addAppGridSection(panel)
         addSleepTimerSection(panel)
+        addSonySleepTimerSection(panel)
         addWallpaperPerformanceSection(panel)
         addControlAction(panel, "Alle Einstellungen", "Systemeinstellungen des Fernsehers öffnen", Settings.ACTION_SETTINGS)
         panel.addView(TextView(this).apply {
