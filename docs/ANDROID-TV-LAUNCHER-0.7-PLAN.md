@@ -414,3 +414,11 @@ Keine Arbeitspakete als erledigt markieren, wenn nur die Oberfläche oder ein Co
 - Beibehalten: umschaltbare Glasstile Clear, Steel und Crystal.
 - Ergänzt: Aurora und Smoke als zusätzliche rein visuelle Glasvarianten. Alle Varianten teilen dieselbe feste Fokus- und Kontrollzentrum-Animation; es gibt keine separaten Regler dafür.
 - Die tatsächliche Darstellung der neuen Stile muss im abschließenden Sony-Akzeptanztest geprüft werden.
+
+
+## Wallpaper-Bibliotheken: NASA und Kaminmotive
+
+- NASA-Auswahl korrigiert: Asset-Manifest wird nach tatsächlich gelieferten JPG/JPEG/PNG/WebP-Dateien durchsucht. Original wird bevorzugt, danach Large-Rendition, danach die erste unterstützte Bilddatei. Es wird keine NASA-Datei-URL mehr aus einer angenommenen ID-Namenskonvention konstruiert.
+- Statische Wikimedia-Kategorie „Kamin & Feuer“ aus der regulären Fotogalerie entfernt. Kaminfotos werden nicht als Ersatz für bewegte Kamin-Hintergründe angeboten.
+- Im aktuell eingebundenen CC0-Animationskatalog ist derzeit kein Kaminmotiv enthalten. Deshalb wird kein nicht vorhandener Kamin-Loop vorgetäuscht; eine passende lizenzierte Videoquelle muss separat gefunden und geprüft werden.
+- NASA-Übernahme und Bildauswahl bleiben bis zum finalen Sony-Akzeptanztest als noch zu verifizieren markiert.
