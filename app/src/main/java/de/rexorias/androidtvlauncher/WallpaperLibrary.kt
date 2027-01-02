@@ -260,12 +260,11 @@ class WallpaperLibrary(context: Context) {
             val title = page.optString("title", "Bild").removePrefix("File:")
             val artist = metadata?.optJSONObject("Artist")?.optString("value")
                 ?.let(::stripHtml)?.take(180).orEmpty().ifBlank { "Urheberangabe auf Commons" }
-            val license = metadata?.optJSONObject("LicenseShortName")?.optString("value")
-                .orEmpty().ifBlank { "Lizenz auf Commons prüfen" }
+            val license = metadata?.optJSONObject("LicenseShortName")?.optString("value").orEmpty()
             val licenseUrl = metadata?.optJSONObject("LicenseUrl")?.optString("value").orEmpty()
             val preview = info.optString("thumburl").ifBlank { info.optString("url") }
             val original = info.optString("url")
-            if (preview.isBlank() || original.isBlank() || licenseUrl.isBlank()) continue
+            if (preview.isBlank() || original.isBlank() || license.isBlank()) continue
             wallpapers += Wallpaper(
                 title = title,
                 thumbnailUrl = preview,
