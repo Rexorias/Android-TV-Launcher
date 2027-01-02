@@ -184,7 +184,7 @@ Erste Umsetzung auf `beta-0.7-development`:
 - [x] Handyimport überträgt die ausgewählte Originaldatei direkt; kein Canvas-Zuschnitt und keine JPEG-Neukomprimierung im Browser mehr.
 - [x] JPEG, PNG und WebP werden anhand des tatsächlichen Bildformats gespeichert; Server prüft Bildheader und Größenlimit vor dem Speichern.
 - [x] Persönliche Fotos werden für die Anzeige mit begrenzter Bitmap-Auflösung dekodiert, damit große Handyoriginale nicht vollständig in den TV-RAM geladen werden müssen. Die Originaldatei bleibt unverändert gespeichert.
-- [ ] Build/Compile-Prüfung der Import- und Decode-Änderungen.
+- [x] CI-Build für Originalimport und speicherschonendes Dekodieren erfolgreich (Run #234, Commit `0e3b0735721982e79a1d775b4682c76c6eb35736`).
 - [ ] Insets, Crop, Orientierung und Bildwirkung werden wie vereinbart erst im gemeinsamen Sony-Abschlusstest geprüft.
 
 Code-Commits:
@@ -202,7 +202,19 @@ Code-Commits:
 - [ ] Control-Center-Knopf vollständig innerhalb des vorgesehenen Bereichs halten.
 
 ### Arbeitspaket 4 — Hintergrundbibliothek und Ambient Studio
+Status: **CODE** (CI- und gebündelte TV-Prüfung ausstehend)
+
 Ziel ist eine breite, kuratierte Medienbibliothek, nicht eine NASA-only-Galerie.
+
+Erste Umsetzung:
+- [x] CC0-Katalog-Metadaten für die vorhandenen Ambient-Motive einschließlich tatsächlicher Auflösung in die Datenstruktur übernehmen.
+- [x] Kategorien in der Galerie nutzerfreundlich auf Deutsch darstellen.
+- [x] Quelle transparent als 24 lizenzfreie 1920×1080-Illustrationen mit stillen und animierten Varianten beschreiben; nicht als fotorealistische Premium-Aufnahmen ausgeben.
+- [x] Katalog-HTTP-Fehler mit Statuscode melden und User-Agent auf Version 0.7 aktualisieren.
+- [x] Fotoimport-Hinweis an den neuen Originaldatei-Transfer angepasst.
+- [ ] CI-Build der Galerie-/Metadatenänderungen.
+- [ ] Zusätzliche hochwertige Foto-/Videoquellen für Aquarium, Kamin, Natur und Städte prüfen; Lizenz, Originalauflösung, direkte Download-URL und Codec müssen vor Integration bestätigt werden.
+- [ ] Sony-Decoder-/Video- und Galerieprüfung ausschließlich im gebündelten Abschlusstest.
 
 Sammlungen:
 - [ ] Apple-Aerial-artige Landschafts- und Stadtaufnahmen.
