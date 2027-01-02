@@ -6,6 +6,8 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 data class SonyRemoteInfo(
+    val modelName: String?,
+    val model: String?,
     val supportedKeys: Set<String>,
     val sleepTimerCode: String?,
     val powerOffCode: String?
@@ -16,6 +18,17 @@ class SonyBraviaClient(
     private val preSharedKey: String
 ) {
     fun getRemoteControllerInfo(): SonyRemoteInfo {
+        val systemInfo = postJson(
+            "/sony/system",
+            JSONObject()
+                .put("method", "getSystemInformation")
+                .put("params", JSONArray())
+                .put("id", 2)
+                .put("version", "1.0")
+        )
+        val systemData = systemInfo.optJSONArray("result")
+            ?.optJSONObject(0)
+            ?: JSONObject()
         val response = postJson(
             "/sony/system",
             JSONObject()
@@ -57,7 +70,13 @@ class SonyBraviaClient(
             }
         }
         inspect(response.opt("result"))
-        return SonyRemoteInfo(supported, sleepCode, powerOffCode)
+        return SonyRemoteInfo(
+            modelName = systemData.optString("name").takeIf { it.isNotBlank() },
+            model = systemData.optString("model").takeIf { it.isNotBlank() },
+            supportedKeys = supported,
+            sleepTimerCode = sleepCode,
+            powerOffCode = powerOffCode
+        )
     }
 
     fun sendIrcc(code: String) {
