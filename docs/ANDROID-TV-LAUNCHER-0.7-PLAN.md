@@ -125,6 +125,28 @@ Dokumentierte Ansätze:
 - [ ] Gradient und korrekte Bildschärfe wiederherstellen.
 - [ ] D-pad-Fokusreihenfolge und OK-/Long-press-Verhalten vollständig testen.
 
+## 9. Fortschritt — Arbeitspaket 1
+
+Status: **CODE** (CI- und TV-Prüfung ausstehend)
+
+Ausgangsvergleich:
+- Beta 0.5 nutzte fünf Spalten als Standard, vier als Alternative, 74-dp-Icons, 96-dp-Kachelhöhe und 10-dp-Abstand.
+- Die aktuelle Beta-0.6-Basis hatte die Spalten auf 2–6 erweitert und Icon-/Kachelgrößen aus der Bildschirmbreite berechnet. Das führte zu deutlich größeren Elementen und wich von der bestätigten kompakten Fünfer-Anordnung ab.
+- Die vorhandene App-Erkennung lädt bereits Android-TV-Banner, die Oberfläche verwendete bislang aber ausschließlich App-Icons.
+- Die Nutzerentscheidung vom 2027-01-01 bestätigt fünf Apps pro Reihe und eine kompakte Apple-TV-artige Darstellung; exakte zusätzliche Pixel-/dp-Maße wurden nicht separat bestätigt.
+
+Umsetzung auf `beta-0.7-development`:
+- [x] Spaltenauswahl wieder auf 4 oder 5 begrenzt; Standard bleibt 5.
+- [x] Kompakte Maße aus Beta 0.5 wiederhergestellt: 74 dp Icon-Fallback, 96 dp Kachelhöhe, 10 dp Abstand.
+- [x] Vorhandene Android-TV-Banner werden jetzt bevorzugt; normale Icons bleiben der Fallback.
+- [x] Fokusanimation moderat angepasst: 1,055 Skalierung, 200 ms beim Fokussieren, 160 ms beim Verlassen.
+- [x] Clipping an den Grid-/Scroll-Containern für die Fokusbewegung gelockert.
+- [ ] CI-/Compile-Prüfung.
+- [ ] Fernbedienungs- und Layoutprüfung auf dem Sony XR-65X94J.
+- [ ] Bestätigung der tatsächlichen Bannerqualität und Skalierung auf dem Fernseher.
+
+Code-Commit: `bb1c8a0bbeee1865dd64f84506b15e2ba380fbb3`.
+
 ### Arbeitspaket 2 — Glass-Effekt und visuelles System
 - [ ] Glass-Effekt auf App-Kacheln, Icon-Karten und Control Center konsistent anwenden.
 - [ ] Icon-Bild selbst scharf und unverfälscht lassen; Glass nur auf umgebende Fläche anwenden.
