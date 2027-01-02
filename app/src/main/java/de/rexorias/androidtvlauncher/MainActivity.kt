@@ -266,11 +266,17 @@ class MainActivity : Activity() {
                     }
                 }
                 tile.addView(ImageView(this).apply {
-                    setImageDrawable(app.icon)
-                    scaleType = ImageView.ScaleType.FIT_CENTER
+                    // Prefer the app's Android TV banner when supplied; fall back to its icon.
+                    setImageDrawable(app.banner ?: app.icon)
+                    scaleType = if (app.banner != null) ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.FIT_CENTER
                     contentDescription = app.title
                     isFocusable = false
-                }, FrameLayout.LayoutParams(dp(76), dp(76), Gravity.CENTER))
+                    adjustViewBounds = true
+                }, FrameLayout.LayoutParams(
+                    if (app.banner != null) dp(116) else dp(82),
+                    if (app.banner != null) dp(70) else dp(82),
+                    Gravity.CENTER
+                ))
                 row.addView(tile, LinearLayout.LayoutParams(dp(132), dp(104)).apply {
                     if (appIndex < rowApps.lastIndex) marginEnd = dp(14)
                 })
