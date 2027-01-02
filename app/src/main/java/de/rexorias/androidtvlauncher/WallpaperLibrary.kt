@@ -58,6 +58,8 @@ class WallpaperLibrary(context: Context) {
         WallpaperSource("commons", "Wikimedia Commons", "Freie Fotos und ausgewählte Motive aus Commons"),
         WallpaperSource("commons_aquarium", "Aquarium & Unterwasser", "Aquarium- und Unterwasserfotografie mit Einzelbild-Lizenzangaben"),
         WallpaperSource("commons_fireplace", "Kamin & Feuer", "Kamin- und Feuerfotografie mit Einzelbild-Lizenzangaben"),
+        WallpaperSource("commons_landscape", "Natur & Landschaft", "Qualitätsgeprüfte Landschaftsfotografie mit Einzelbild-Lizenzangaben"),
+        WallpaperSource("commons_city", "Städte & Skylines", "Stadtansichten und Skylines mit Einzelbild-Lizenzangaben"),
         WallpaperSource("museum_open", "Museum Open Access", "Kuratierte gemeinfreie Kunstwerke aus offenen Museumssammlungen"),
         WallpaperSource("animated_cc0", "Ambient Studio · CC0", "Animierte 1080p-Loops aus Natur, Weltraum, Abstrakt, Anime und Gaming")
     )
@@ -73,6 +75,12 @@ class WallpaperLibrary(context: Context) {
                     )
                     "commons_fireplace" -> loadCommonsCategoryCatalog(
                         "Category:Fireplaces with fire", "Kamin & Feuer"
+                    )
+                    "commons_landscape" -> loadCommonsCategoryCatalog(
+                        "Category:Quality images of landscapes", "Natur & Landschaft"
+                    )
+                    "commons_city" -> loadCommonsCategoryCatalog(
+                        "Category:Cityscapes", "Städte & Skylines"
                     )
                     "museum_open" -> loadMuseumCatalog()
                     "animated_cc0" -> loadAnimatedCatalog()
