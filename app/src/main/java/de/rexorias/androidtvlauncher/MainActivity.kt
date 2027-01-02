@@ -883,11 +883,14 @@ class MainActivity : Activity() {
                 refreshColumns(columns)
                 if (fromUser) {
                     profilePrefs.edit().putInt("app_columns", columns).putInt("app_page", 0).apply()
-                    renderHome()
                 }
             }
             override fun onStartTrackingTouch(seekBar: SeekBar?) {}
-            override fun onStopTrackingTouch(seekBar: SeekBar?) {}
+            override fun onStopTrackingTouch(seekBar: SeekBar?) {
+                // Rebuild only after the user releases the slider. Rebuilding
+                // while dragging would detach the control and cause clipping.
+                renderHome()
+            }
         })
         dropdown.addView(valueLabel, LinearLayout.LayoutParams(-1, dp(30)))
         dropdown.addView(slider, LinearLayout.LayoutParams(-1, dp(48)))
