@@ -10,6 +10,12 @@
 - Sony Audioausgabe: use the dedicated `com.sony.dtv.audiooutput` package launch intent (Leanback first, normal launcher intent fallback), following the Sony-TV-specific launcher implementation at https://github.com/dhruv2003/sony-tv-launcher. Do not route to `com.sony.dtv.configsettings.SoundSettingActivity`, which is the separate sound-settings panel.
 - Version metadata: 0.4 / versionCode 4.
 
+## Follow-up corrections on beta-0.6-development
+- Audioausgabe tile: removed the fallback to the general Sony SoundSettingActivity. The tile now targets only the dedicated `com.sony.dtv.audiooutput` package and reports unavailable if that entry point is not exposed by the firmware.
+- Continue Watching poster artwork: added a local cache for provider poster URIs, downsampled decoding, and a 64 MB cache ceiling to reduce repeat network reads and memory pressure.
+- Animated wallpaper: the Medium profile now uses the existing runtime codec and memory capability check instead of unconditionally disabling animation. Mini remains static.
+- App grid: the selectable row width is constrained to the requested four or five columns, with five as the default.
+
 ## Hardware and service limits requiring validation on the Sony XR-65X94J
 - The Sony audio-output package may differ by firmware. The package launch intent must be confirmed on the user's actual television.
 - Android TV Watch Next content and poster URIs are supplied by streaming apps and the TV provider. The launcher cannot manufacture missing episode metadata or artwork.

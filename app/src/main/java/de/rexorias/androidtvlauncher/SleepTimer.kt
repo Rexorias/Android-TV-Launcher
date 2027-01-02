@@ -12,9 +12,8 @@ class SleepTimer(private val context: Context) {
 
     fun start(minutes: Int): Boolean {
         if (minutes !in 1..220) return false
-        val deadline = System.currentTimeMillis() + minutes * 60_000L
-        prefs.edit().putLong(KEY_DEADLINE, deadline).putBoolean(KEY_EXPIRED, false).apply()
         val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return false
+        val deadline = System.currentTimeMillis() + minutes * 60_000L
         val pendingIntent = pendingIntent()
         return try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
@@ -22,8 +21,10 @@ class SleepTimer(private val context: Context) {
             } else {
                 alarmManager.set(AlarmManager.RTC_WAKEUP, deadline, pendingIntent)
             }
+            prefs.edit().putLong(KEY_DEADLINE, deadline).putBoolean(KEY_EXPIRED, false).apply()
             true
         } catch (_: SecurityException) {
+            alarmManager.cancel(pendingIntent)
             false
         }
     }

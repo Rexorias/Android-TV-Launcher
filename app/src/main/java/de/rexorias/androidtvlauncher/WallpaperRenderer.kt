@@ -20,21 +20,20 @@ class WallpaperRenderer(context: Context) : FrameLayout(context) {
     }
     private val video = VideoView(context).apply {
         visibility = View.GONE
-        setOnPreparedListener { player ->
-            player.isLooping = true
-            reconcilePlayback()
-        }
         setOnErrorListener { _, _, _ ->
             showStaticFallback()
             true
         }
-        setOnCompletionListener { it.start() }
+        setOnCompletionListener {
+            if (animationAllowed && surfaceVisible && launcherStarted && !released) it.start()
+        }
     }
 
     private var animationUri: Uri? = null
     private var animationAllowed = false
     private var surfaceVisible = true
     private var launcherStarted = false
+    private var prepareRequested = false
     private var prepared = false
     private var released = false
 
@@ -43,10 +42,11 @@ class WallpaperRenderer(context: Context) : FrameLayout(context) {
         resumePlayback = {
             val uri = animationUri
             if (uri != null && !released) {
-                if (!prepared) {
+                if (!prepareRequested) {
+                    prepareRequested = true
                     video.setVideoURI(uri)
-                    prepared = true
-                } else if (!video.isPlaying) {
+                } else if (prepared && !video.isPlaying) {
+                    video.visibility = View.VISIBLE
                     poster.visibility = View.GONE
                     video.start()
                 }
@@ -59,12 +59,15 @@ class WallpaperRenderer(context: Context) : FrameLayout(context) {
         addView(video, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         video.setOnPreparedListener { player ->
             player.isLooping = true
-            video.visibility = View.VISIBLE
+            prepared = true
             if (animationAllowed && surfaceVisible && launcherStarted && !released) {
+                video.visibility = View.VISIBLE
                 poster.visibility = View.GONE
                 video.start()
+            } else {
+                video.visibility = View.GONE
+                poster.visibility = View.VISIBLE
             }
-            reconcilePlayback()
         }
     }
 
@@ -73,12 +76,14 @@ class WallpaperRenderer(context: Context) : FrameLayout(context) {
     }
 
     fun setAnimatedSource(uri: Uri?) {
+        playbackGate.setAnimationAllowed(false)
         stopAndClearVideo()
         animationUri = uri
         prepared = false
         released = false
-        video.visibility = if (uri == null) View.GONE else View.VISIBLE
-        if (uri == null) poster.visibility = View.VISIBLE
+        prepareRequested = false
+        video.visibility = View.GONE
+        poster.visibility = View.VISIBLE
         reconcilePlayback()
     }
 
@@ -120,6 +125,7 @@ class WallpaperRenderer(context: Context) : FrameLayout(context) {
         video.visibility = View.GONE
         poster.visibility = View.VISIBLE
         animationUri = null
+        prepareRequested = false
         prepared = false
     }
 
@@ -130,6 +136,7 @@ class WallpaperRenderer(context: Context) : FrameLayout(context) {
             // Player may not have been prepared yet.
         }
         video.visibility = View.GONE
+        prepareRequested = false
         prepared = false
     }
 
