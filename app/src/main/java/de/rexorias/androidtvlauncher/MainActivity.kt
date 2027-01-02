@@ -1653,7 +1653,7 @@ class MainActivity : Activity() {
     private fun copyWatchNextPosterToFile(uri: Uri, destination: File) {
         val scheme = uri.scheme?.lowercase()
         val input = when (scheme) {
-            "content", "file" -> contentResolver.openInputStream(uri)
+            "content", "file", "android.resource" -> contentResolver.openInputStream(uri)
                 ?: throw IllegalStateException("Poster-Quelle nicht lesbar")
             "https", "http" -> {
                 val connection = (java.net.URL(uri.toString()).openConnection() as java.net.HttpURLConnection).apply {
@@ -1667,7 +1667,7 @@ class MainActivity : Activity() {
                     connection.disconnect()
                     throw IllegalStateException("Poster-Server antwortet mit HTTP $status")
                 }
-                if (connection.contentLengthLong > MAX_WATCH_NEXT_POSTER_BYTES) {
+                if (connection.contentLength.toLong() > MAX_WATCH_NEXT_POSTER_BYTES) {
                     connection.disconnect()
                     throw IllegalStateException("Poster ist größer als erlaubt")
                 }
