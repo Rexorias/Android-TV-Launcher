@@ -41,13 +41,10 @@ class MainActivity : Activity() {
     private var controlCenterOpen = false
     private var controlCenterReturnFocus: View? = null
     private val profilePrefs by lazy { getSharedPreferences("launcher_profile", MODE_PRIVATE) }
-    private var currentPreset: PerformancePreset = PerformancePreset.MINI
-    private val animationPickerRequest = 4201
     private var phoneImportServer: PhoneImportServer? = null
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.decorView.setBackgroundColor(0xFF10151D.toInt())
-        currentPreset = runCatching { PerformancePreset.valueOf(profilePrefs.getString("preset", "MEDIUM") ?: "MEDIUM") }.getOrDefault(PerformancePreset.MINI)
         renderHome()
         requestWatchNextPermissionIfNeeded()
     }
@@ -640,135 +637,8 @@ class MainActivity : Activity() {
         panel.addView(row, LinearLayout.LayoutParams(-1, dp(58)))
     }
 
-    private fun addWallpaperPerformanceSection(panel: LinearLayout) {
-        panel.addView(TextView(this).apply { text = "Wallpaper & Leistung"; textSize = 19f; setTextColor(0xFFF4F7FA.toInt()); setPadding(0, dp(14), 0, dp(8)) })
-        val status = TextView(this).apply { textSize = 12f; setTextColor(0xFFB7C4D0.toInt()) }
-        fun refresh() {
-            val c = deviceCapabilities
-            status.text = "Aktives Profil: ${currentPreset.name} · RAM-Klasse ${c.memoryClassMb} MB · AVC ${if (c.supportsAvc) "ja" else "nein"} · VP9 ${if (c.supportsVp9) "ja" else "nein"}"
-        }
-        refresh()
-        panel.addView(status)
-        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        listOf(PerformancePreset.MINI to "Mini", PerformancePreset.MEDIUM to "Medium", PerformancePreset.MAX to "Max", PerformancePreset.CUSTOM to "Custom").forEach { (preset, label) ->
-            val button = TextView(this).apply {
-                text = label; gravity = Gravity.CENTER; setTextColor(0xFFF4F7FA.toInt()); background = focusTileBackground(); isFocusable = true
-                setOnFocusChangeListener { view, focused -> applyGlassFocus(view, focused) }
-                setOnClickListener {
-                    currentPreset = preset
-                    profilePrefs.edit().putString("preset", preset.name).apply()
-                    applyWallpaperProfile(); refresh()
-                    Toast.makeText(this@MainActivity, "Profil $label aktiviert", Toast.LENGTH_SHORT).show()
-                }
-            }
-            row.addView(button, LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginEnd = dp(5) })
-        }
-        panel.addView(row)
-        panel.addView(TextView(this).apply { text = "Custom-Einstellungen"; textSize = 15f; setTextColor(0xFFE8EDF3.toInt()); setPadding(0, dp(12), 0, dp(6)) })
-        val opacityLabel = TextView(this).apply { setTextColor(0xFFB7C4D0.toInt()); textSize = 12f }
-        val opacity = android.widget.SeekBar(this).apply {
-            max = 100
-            isFocusable = true
-            isFocusableInTouchMode = true
-            progress = customProfile().glassOpacity
-            setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(seekBar: android.widget.SeekBar?, value: Int, fromUser: Boolean) {
-                    opacityLabel.text = "Glas-Deckkraft: $value Prozent"
-                    if (fromUser) {
-                        profilePrefs.edit()
-                            .putInt("custom_glass_opacity", value)
-                            .putString("preset", PerformancePreset.CUSTOM.name)
-                            .apply()
-                        currentPreset = PerformancePreset.CUSTOM
-                        refreshGlassSurfaces()
-                    }
-                }
-                override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) {}
-                override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) { applyWallpaperProfile() }
-            })
-        }
-        opacityLabel.text = "Glas-Deckkraft: ${opacity.progress} Prozent"
-        panel.addView(opacityLabel); panel.addView(opacity, LinearLayout.LayoutParams(-1, dp(38)))
-        fun addCustomToggle(label: String, key: String, default: Boolean, after: (() -> Unit)? = null) {
-            val toggle = android.widget.Switch(this).apply {
-                text = label
-                setTextColor(0xFFE8EDF3.toInt())
-                isChecked = profilePrefs.getBoolean(key, default)
-                setOnCheckedChangeListener { _, checked ->
-                    profilePrefs.edit().putBoolean(key, checked).putString("preset", PerformancePreset.CUSTOM.name).apply()
-                    currentPreset = PerformancePreset.CUSTOM
-                    applyWallpaperProfile()
-                    after?.invoke()
-                }
-            }
-            panel.addView(toggle, LinearLayout.LayoutParams(-1, dp(44)))
-        }
-        addCustomToggle("App-Fokusanimationen", "custom_app_transitions", true)
-        addCustomToggle("Kontrollzentrum-Animation", "custom_control_animation", true)
-        addCustomToggle("Schatten", "custom_shadows", false)
-        addCustomToggle("Animierter Hintergrund", "custom_animated_wallpaper", false)
-        val glassStyleButton = TextView(this).apply {
-            text = "Glasstil: ${customProfile().glassStyle.name} · Stil wechseln"
-            gravity = Gravity.CENTER
-            setTextColor(0xFFF4F7FA.toInt())
-            background = focusTileBackground()
-            isFocusable = true
-            setOnFocusChangeListener { view, focused -> applyGlassFocus(view, focused) }
-            setOnClickListener {
-                val next = when (customProfile().glassStyle) {
-                    GlassStyle.CLEAR -> GlassStyle.FROSTED
-                    GlassStyle.FROSTED -> GlassStyle.CRYSTAL
-                    GlassStyle.CRYSTAL -> GlassStyle.CLEAR
-                }
-                profilePrefs.edit().putString("custom_glass_style", next.name).putString("preset", PerformancePreset.CUSTOM.name).apply()
-                currentPreset = PerformancePreset.CUSTOM
-                refreshGlassSurfaces()
-                text = "Glasstil: ${next.name} · Stil wechseln"
-            }
-        }
-        panel.addView(glassStyleButton, LinearLayout.LayoutParams(-1, dp(44)).apply { topMargin = dp(5) })
-    }
+    private fun applyWallpaperProfile() { wallpaperHero?.setAnimationAllowed(true) }
 
-    private val deviceCapabilities by lazy { DeviceCapabilities.detect(this) }
-
-    private fun customProfile(): CustomProfile = CustomProfile(
-        glassOpacity = profilePrefs.getInt("custom_glass_opacity", 35).coerceIn(0, 100),
-        appTransitions = profilePrefs.getBoolean("custom_app_transitions", true),
-        controlCenterAnimation = profilePrefs.getBoolean("custom_control_animation", true),
-        animatedWallpaper = profilePrefs.getBoolean("custom_animated_wallpaper", false),
-        shadows = profilePrefs.getBoolean("custom_shadows", false),
-        glassStyle = runCatching { GlassStyle.valueOf(profilePrefs.getString("custom_glass_style", "FROSTED") ?: "FROSTED") }.getOrDefault(GlassStyle.FROSTED)
-    )
-
-    private fun applyWallpaperProfile() {
-        val source = profilePrefs.getString("local_video_uri", null) ?: wallpaperLibrary.selectedVideoUrl()
-        val allowed = when (currentPreset) {
-            PerformancePreset.MINI -> false
-            PerformancePreset.MEDIUM -> deviceCapabilities.allowAnimatedWallpaper(PerformancePreset.MEDIUM, source)
-            PerformancePreset.MAX -> deviceCapabilities.allowAnimatedWallpaper(PerformancePreset.MAX, source)
-            PerformancePreset.CUSTOM -> customProfile().animatedWallpaper && deviceCapabilities.allowAnimatedWallpaper(PerformancePreset.CUSTOM, source)
-        }
-        wallpaperHero?.setAnimationAllowed(allowed)
-    }
-
-    private fun openAnimationPicker() {
-        if (currentPreset == PerformancePreset.MINI) { Toast.makeText(this, "Bitte zuerst das Leistungsprofil Medium, Max oder Custom wählen", Toast.LENGTH_LONG).show(); return }
-        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply { addCategory(Intent.CATEGORY_OPENABLE); type = "video/*"; putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("video/mp4", "video/webm")); addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION) }
-        try { startActivityForResult(intent, animationPickerRequest) } catch (_: Exception) { Toast.makeText(this, "Dateiauswahl ist nicht verfügbar", Toast.LENGTH_LONG).show() }
-    }
-
-    @Deprecated("Legacy result callback for Android TV document picker compatibility")
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == animationPickerRequest && resultCode == RESULT_OK) {
-            val uri = data?.data ?: return
-            try { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Exception) { }
-            profilePrefs.edit().putString("local_video_uri", uri.toString()).remove("personal_wallpaper_path").apply()
-            wallpaperHero?.setAnimatedSource(uri)
-            applyWallpaperProfile()
-            Toast.makeText(this, "Animierter Hintergrund ausgewählt", Toast.LENGTH_SHORT).show()
-        }
-    }
     private fun buildControlCenter(): LinearLayout {
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -787,7 +657,6 @@ class MainActivity : Activity() {
             setPadding(0, dp(20), 0, dp(8))
         })
         addHiddenAppsSection(panel)
-        addWallpaperPerformanceSection(panel)
         addBackgroundColorSection(panel)
         addControlAction(panel, "Alle Einstellungen", "Systemeinstellungen des Fernsehers öffnen", Settings.ACTION_SETTINGS)
         panel.addView(TextView(this).apply {
@@ -1121,11 +990,11 @@ class MainActivity : Activity() {
         return null
     }
 
-    private fun effects(): LauncherEffects = if (currentPreset == PerformancePreset.CUSTOM) customProfile().effects() else LauncherEffects.forPreset(currentPreset)
+    private fun effects(): LauncherEffects = LauncherEffects.forPreset(PerformancePreset.MEDIUM)
 
     private fun animateAppFocus(view: View, focused: Boolean) {
         view.background = appTileBackground(focused)
-        val shadowsEnabled = currentPreset != PerformancePreset.CUSTOM || customProfile().shadows
+        val shadowsEnabled = true
         view.animate().cancel()
         if (!effects().appTransitions) {
             view.alpha = 1f
@@ -1159,11 +1028,9 @@ class MainActivity : Activity() {
         view.scaleY = 1f
     }
 
-    private fun glassStrength(): Int =
-        if (currentPreset == PerformancePreset.CUSTOM) customProfile().glassOpacity else effects().glassOpacity
+    private fun glassStrength(): Int = 0
 
-    private fun glassStyle(): GlassStyle =
-        if (currentPreset == PerformancePreset.CUSTOM) customProfile().glassStyle else GlassStyle.FROSTED
+    private fun glassStyle(): GlassStyle = GlassStyle.FROSTED
 
     private fun controlSurfaceBackground(focused: Boolean): android.graphics.drawable.Drawable {
         val strength = glassStrength()
