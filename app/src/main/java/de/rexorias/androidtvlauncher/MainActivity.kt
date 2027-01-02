@@ -332,7 +332,7 @@ class MainActivity : Activity() {
     private fun loadSelectedWallpaper() {
         val personalPath = profilePrefs.getString("personal_wallpaper_path", null)
         val personalBitmap = personalPath?.takeIf { it.isNotBlank() }?.let {
-            android.graphics.BitmapFactory.decodeFile(it)
+            decodePersonalWallpaper(File(it))
         }
         val videoUrl = profilePrefs.getString("local_video_uri", null)
             ?: if (personalBitmap == null) wallpaperLibrary.selectedVideoUrl() else null
@@ -352,6 +352,29 @@ class MainActivity : Activity() {
                 if (bitmap != null) wallpaperHero?.setPoster(bitmap)
             }
         }
+    }
+
+    /**
+     * Decode a personal photo near the TV's display resolution. The imported
+     * source file stays untouched on disk; sampling only affects this display
+     * bitmap and avoids allocating hundreds of MB for large phone originals.
+     */
+    private fun decodePersonalWallpaper(file: File): Bitmap? {
+        if (!file.isFile || file.length() <= 0L) return null
+        val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        android.graphics.BitmapFactory.decodeFile(file.absolutePath, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        val maxWidth = resources.displayMetrics.widthPixels.coerceAtLeast(1920).coerceAtMost(3840)
+        val maxHeight = resources.displayMetrics.heightPixels.coerceAtLeast(1080).coerceAtMost(2160)
+        var sample = 1
+        while (bounds.outWidth / sample > maxWidth || bounds.outHeight / sample > maxHeight) {
+            sample *= 2
+        }
+        val options = android.graphics.BitmapFactory.Options().apply {
+            inSampleSize = sample
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+        }
+        return runCatching { android.graphics.BitmapFactory.decodeFile(file.absolutePath, options) }.getOrNull()
     }
 
     private fun chooseWallpaperSource() {
@@ -389,7 +412,7 @@ class MainActivity : Activity() {
         val server = PhoneImportServer(this) { file ->
             runOnUiThread {
                 profilePrefs.edit().putString("personal_wallpaper_path", file.absolutePath).remove("local_video_uri").apply()
-                val bitmap = android.graphics.BitmapFactory.decodeFile(file.absolutePath)
+                val bitmap = decodePersonalWallpaper(file)
                 if (bitmap != null) wallpaperHero?.setPoster(bitmap)
                 wallpaperHero?.setAnimatedSource(null)
                 applyWallpaperProfile()
