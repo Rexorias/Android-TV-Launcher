@@ -232,6 +232,7 @@ class MainActivity : Activity() {
             }
             rowApps.forEachIndexed { appIndex, app ->
                 val tile = FrameLayout(this).apply {
+                    tag = "launcher_app_tile"
                     background = appTileBackground()
                     isFocusable = true
                     isClickable = true
@@ -1409,7 +1410,11 @@ class MainActivity : Activity() {
         fun refresh(view: View) {
             if (view.isFocusable && view !is android.widget.SeekBar) {
                 val focused = view.hasFocus()
-                view.background = controlSurfaceBackground(focused)
+                view.background = if (view.tag == "launcher_app_tile") {
+                    appTileBackground(focused)
+                } else {
+                    controlSurfaceBackground(focused)
+                }
             }
             if (view is ViewGroup) {
                 for (index in 0 until view.childCount) refresh(view.getChildAt(index))
@@ -1602,14 +1607,41 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun appTileBackground(focused: Boolean = false) = android.graphics.drawable.GradientDrawable(
-        android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-        if (focused) intArrayOf(0x24FFFFFF, 0x12FFFFFF)
-        else intArrayOf(0x0FFFFFFF, 0x08FFFFFF)
-    ).apply {
-        shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-        cornerRadius = dp(20).toFloat()
-        setStroke(dp(1), if (focused) 0xCCF3F8FC.toInt() else 0x338FAAC2)
+    private fun appTileBackground(focused: Boolean = false): android.graphics.drawable.Drawable {
+        val strength = glassStrength()
+        val style = glassStyle()
+        val baseAlpha = when (style) {
+            GlassStyle.CLEAR -> strength * 30 / 100
+            GlassStyle.FROSTED -> strength * 68 / 100
+            GlassStyle.CRYSTAL -> strength * 46 / 100
+        }
+        val fillAlpha = (baseAlpha + if (focused) 12 else 0).coerceIn(0, 105)
+        val edgeAlpha = when (style) {
+            GlassStyle.CLEAR -> 65 + strength * 125 / 100
+            GlassStyle.FROSTED -> 45 + strength * 145 / 100
+            GlassStyle.CRYSTAL -> 85 + strength * 150 / 100
+        }.coerceIn(45, 235)
+        val topColor = when (style) {
+            GlassStyle.CLEAR -> 0x00FFFFFF
+            GlassStyle.FROSTED -> 0x00EAF4FF
+            GlassStyle.CRYSTAL -> 0x00D9F0FF
+        }
+        val bottomColor = when (style) {
+            GlassStyle.CLEAR -> 0x00DDEBFA
+            GlassStyle.FROSTED -> 0x002B4358
+            GlassStyle.CRYSTAL -> 0x004C7694
+        }
+        return android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+            intArrayOf(
+                (fillAlpha shl 24) or topColor,
+                ((fillAlpha * 3 / 4) shl 24) or bottomColor
+            )
+        ).apply {
+            shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+            cornerRadius = dp(20).toFloat()
+            setStroke(dp(1), (edgeAlpha shl 24) or 0x00DDEEFF)
+        }
     }
 
     private fun controlPanelBackground(): android.graphics.drawable.Drawable {
