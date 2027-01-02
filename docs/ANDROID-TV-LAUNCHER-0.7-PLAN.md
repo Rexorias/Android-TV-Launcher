@@ -264,7 +264,7 @@ Status: **CODE** (CI und gebündelter Sony-Abschlusstest ausstehend)
 Erste Umsetzung:
 - [x] Schnellzugriffe WLAN und Bluetooth bleiben direkt mit Android-Systemeinstellungen verbunden.
 - [x] Anzeige öffnet die Android-Anzeigeeinstellungen; Hintergrund führt in die vorhandene Wallpaper-Auswahl.
-- [x] Nicht verifizierter Ton-Shortcut entfernt. Der bisherige HomeTheatreControl-Aufruf war ein bekannter Fehlversuch und darf nicht als fertige Audioausgabe-Funktion erscheinen. Exakte Sony-Auswahl bleibt Arbeitspaket 6.
+- [x] Sony-Audio-Schnellzugriff ergänzt: ruft den vom TV gemeldeten IRCC-Befehl ActionMenu/QuickSettings auf. Das öffnet Sonys Quick-Settings-Menü als Einstieg; die Auswahl „Audioausgabe/Lautsprecher“ selbst bleibt bis zum XR-65X94J-Abschlusstest ausdrücklich unbestätigt.
 - [x] Beim Schließen des Control Centers wird der vorherige D-pad-Fokus wiederhergestellt.
 - [x] App-Spaltensteuerung an die bestätigten vier-/fünfspaltigen Layouts angepasst; inkonsistente Werte 2–6 entfernt.
 - [x] Neuaufbau des Startbildschirms nach Änderung der Spaltenzahl setzt den Control-Center-Zustand sauber zurück.
@@ -273,7 +273,7 @@ Erste Umsetzung:
 - [ ] Position, Clipping und Animation, vollständige Fernbedienungsnavigation, Scrollverhalten, Glasflächen und Sony-Systemdialoge werden ausschließlich im gebündelten Abschlusstest geprüft.
 
 Noch offen:
-- [ ] Exakte Audioausgabe-Auswahl erst nach erfolgreicher Sony-spezifischer Implementierung in Arbeitspaket 6 wieder als Schnellzugriff einfügen.
+- [x] Audio-Schnellzugriff im Control Center wieder eingefügt: Sony ActionMenu/QuickSettings-Code wird dynamisch aus getRemoteControllerInfo ermittelt und per IRCC gesendet; Code wird lokal gespeichert. Das ist der Quick-Settings-Einstieg, keine Behauptung, dass der Audio-Menüpunkt bereits automatisch ausgewählt wird.
 - [ ] Sleep-Timer muss in der finalen Gesamtprüfung auf echte Standby-Wirkung geprüft werden; der Countdown allein reicht nicht.
 
 ### Arbeitspaket 6 — Sony-spezifische Funktionen
@@ -287,8 +287,10 @@ Recherche- und Implementierungsstand:
 - [x] SleepTimer-IRCC-Code wird nur erkannt und mit PowerOff/Sleep verglichen; bei identischem Code wird er ausdrücklich nicht gesendet.
 - [ ] CI-Build der sichtbaren Verbindungseinrichtung und Modellabfrage.
 - [ ] Auf dem XR-65X94J prüfen, ob `getSystemInformation`, `getRemoteControllerInfo` und IRCC-IP mit PSK erreichbar sind.
-- [ ] Exaktes Sony-Audioausgabe-Auswahlfenster mit „TV-Lautsprecher“ und „Audiosystem“ öffnen.
-- [ ] Bereits fehlgeschlagene Ansätze nicht erneut als Lösung verwenden: SpeakerDialogActivity, SoundSettingActivity, HomeTheatreControl, ACTION_SOUND_SETTINGS.
+- [ ] Am XR-65X94J bestätigen, dass der dynamisch erkannte ActionMenu-/QuickSettings-IRCC-Befehl das Quick-Settings-Overlay öffnet und der Punkt „Audioausgabe“/„Lautsprecher“ dort direkt erreichbar ist.
+- [ ] Prüfen, ob ein direkter Export der Audioausgabe-Auswahl möglich ist; `setSoundSettings(outputTerminal)` bleibt wegen ausschließlich belegter Professional-Display-Dokumentation gesperrt.
+- [ ] Falls ActionMenu/QuickSettings auf dem Gerät nicht gemeldet wird, den Schnellzugriff mit klarer Fehlermeldung deaktivieren statt eine falsche Aktion auszuführen.
+- [ ] Bereits fehlgeschlagene Ansätze nicht erneut als direkte Audioausgabe-Auswahl verwenden: SpeakerDialogActivity, SoundSettingActivity, ACTION_SOUND_SETTINGS. HomeTheatreControl ist separat als Soundbar-Aufweckpanel dokumentiert, aber kein belegter Audioausgabe-Umschalter.
 - [ ] Keine generische Android-Tonseite als Ersatz.
 - [ ] Sleep-Timer muss den TV tatsächlich in Standby versetzen; Countdown allein genügt nicht.
 - [ ] Native Timer-Auswahl oder sicherer assistierter Ablauf muss am Sony bestätigt werden.
