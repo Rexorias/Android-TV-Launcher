@@ -65,6 +65,8 @@ class WallpaperRenderer(context: Context) : FrameLayout(context) {
         addView(video, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         video.setOnPreparedListener { player ->
             player.isLooping = true
+            // Ambient wallpapers must never start TV audio unexpectedly.
+            player.setVolume(0f, 0f)
             prepared = true
             if (animationAllowed && surfaceVisible && launcherStarted && !released) {
                 video.visibility = View.VISIBLE
