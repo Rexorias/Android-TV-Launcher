@@ -299,14 +299,20 @@ Technische Grenze:
 - Quellen: https://pro-bravia.sony.net/remote-display-control/rest-api/reference/ ; https://pro-bravia.sony.net/remote-display-control/ircc-ip/ ; https://github.com/waynehaffenden/bravia ; https://github.com/NextDom/plugin-sonybravia.
 
 ### Arbeitspaket 7 — Continue Watching
-- [ ] Bestehende Watch Next-Abfrage erhalten, solange kein Defekt nachgewiesen ist.
-- [ ] Tatsächliche posterArtUri-Werte und URI-Schemata von Apps am Sony erfassen.
-- [ ] ContentResolver-/HTTPS-/Datei-/Content-URI-Pfade passend behandeln.
-- [ ] Zugriffsrechte, Cache, Decode und finale ImageView-Bindung prüfen.
-- [ ] Echte Provider-Artworks, kein erfundenes Ersatzbild.
-- [ ] Titel, Episode und Fortschritt korrekt darstellen.
+Status: **CODE** (CI und gebündelter Sony-Abschlusstest ausstehend)
+
+Erste Umsetzung:
+- [x] Bestehende Watch Next- und Preview-Program-Abfrage unverändert erhalten; kein unbelegter Umbau der Provider-Abfrage.
+- [x] Poster-Lader unterstützt nun `content://`, `file://`, `android.resource://` sowie HTTP(S)-URLs getrennt über passende Ladepfade.
+- [x] HTTP(S)-Poster erhalten Timeouts, Statuscode-Prüfung und ein Größenlimit von 12 MB; auch lokale Provider-Streams werden beim Kopieren begrenzt.
+- [x] Poster bleiben gesampelt dekodiert und im bestehenden begrenzten Cache abgelegt.
+- [x] URI-Schema wird explizit geprüft; unbekannte Schemes werden nicht geöffnet.
+- [x] Kein Fake-Service-Logo als Poster-Fallback; ohne Poster bleibt die neutrale Kartenfläche.
+- [ ] CI-Build des neuen Poster-Laders.
+- [ ] Tatsächliche posterArtUri-Werte und URI-Schemata von Apps am Sony erfassen (nur im gebündelten Abschlusstest).
+- [ ] Zugriffsrechte, Cache und finale ImageView-Bindung auf dem Gerät prüfen.
 - [ ] Disney+, Prime Video, HBO Max und RTL+ testen, soweit sie Artwork bereitstellen.
-- [ ] Vibe-/Aerial-/Plume-Muster vergleichen, ohne deren Datenquellen ungeprüft vorauszusetzen.
+- [ ] Providerabdeckung bleibt von den tatsächlich veröffentlichten TV-Provider-Daten abhängig.
 
 ### Arbeitspaket 8 — Weitere Medienfunktionen
 - [ ] Active-Media-Session-Erkennung nur mit erforderlichem Nutzerzugriff einführen.
