@@ -34,6 +34,7 @@ class MainActivity : Activity() {
     private val watchNext by lazy { WatchNextRepository(this) }
     private val wallpaperLibrary by lazy { WallpaperLibrary(this) }
     private var wallpaperHero: WallpaperRenderer? = null
+    private var homeRoot: FrameLayout? = null
     private lateinit var continueSection: LinearLayout
     private lateinit var controlPanel: LinearLayout
     private lateinit var controlScroll: ScrollView
@@ -137,28 +138,13 @@ class MainActivity : Activity() {
     }
 
     private fun renderHome() {
+        val backgroundColor = launcherBackgroundColor()
         val root = FrameLayout(this).apply {
-            setBackgroundColor(0xFF10151D.toInt())
+            setBackgroundColor(backgroundColor)
             clipChildren = false
             clipToPadding = false
         }
-        // Keep the selected wallpaper as a true edge-to-edge screen backdrop.
-        // App rows, top controls and Continue Watching render above this layer.
-        wallpaperHero = WallpaperRenderer(this).apply {
-            contentDescription = "Ausgewähltes Hintergrundbild"
-        }
-        root.addView(wallpaperHero, FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
-        ))
-        root.addView(View(this).apply {
-            isClickable = false
-            background = android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(0x22101824, 0x33101824, 0xB8101722.toInt(), 0xF2101722.toInt())
-            )
-        }, FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
-        ))
+        homeRoot = root
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(24), 0, dp(24), dp(24))
@@ -202,21 +188,38 @@ class MainActivity : Activity() {
         }
         topBar.addView(controlButton, LinearLayout.LayoutParams(dp(48), dp(48)))
         val hero = FrameLayout(this).apply {
-            setBackgroundColor(android.graphics.Color.TRANSPARENT)
+            setBackgroundColor(backgroundColor)
             clipChildren = false
             clipToPadding = false
         }
+        // Artwork belongs in a shallow header above the app grid, never as a
+        // full-screen wallpaper. Its lower edge fades into the chosen base color.
+        wallpaperHero = WallpaperRenderer(this).apply {
+            contentDescription = "Ausgewähltes Hintergrundbild im Kopfbereich"
+        }
+        hero.addView(wallpaperHero, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, dp(252), Gravity.TOP
+        ))
+        hero.addView(View(this).apply {
+            isClickable = false
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(0x00000000, withAlpha(backgroundColor, 0.18f),
+                    withAlpha(backgroundColor, 0.62f), backgroundColor)
+            )
+        }, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, dp(252), Gravity.TOP
+        ))
         hero.addView(topBar, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, dp(58), Gravity.TOP
         ))
         content.addView(hero, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, dp(380)
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(260)
         ).apply {
-            // Wallpaper is full-bleed; app rows keep their normal side padding.
             marginStart = -dp(24)
             marginEnd = -dp(24)
-            topMargin = dp(8)
-            bottomMargin = dp(8)
+            topMargin = dp(4)
+            bottomMargin = dp(2)
         })
 
         val hiddenPackages = profilePrefs.getStringSet("hidden_apps", emptySet()).orEmpty()
@@ -598,6 +601,61 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun launcherBackgroundColor(): Int {
+        val saved = profilePrefs.getString("launcher_background_color", "#10151D") ?: "#10151D"
+        return runCatching { android.graphics.Color.parseColor(saved) }.getOrDefault(0xFF10151D.toInt())
+    }
+
+    private fun withAlpha(color: Int, amount: Float): Int =
+        (color and 0x00FFFFFF) or ((amount.coerceIn(0f, 1f) * 255).toInt() shl 24)
+
+    private fun addBackgroundColorSection(panel: LinearLayout) {
+        panel.addView(TextView(this).apply {
+            text = "HINTERGRUNDFARBE"
+            textSize = 10.5f
+            letterSpacing = 0.15f
+            setTextColor(0xFF91A6BA.toInt())
+            setPadding(0, dp(18), 0, dp(8))
+        })
+        val choices = listOf(
+            Triple("Mitternacht", "#10151D", 0xFF10151D.toInt()),
+            Triple("Ozean", "#102536", 0xFF102536.toInt()),
+            Triple("Graphit", "#20242B", 0xFF20242B.toInt()),
+            Triple("Pflaume", "#251C2D", 0xFF251C2D.toInt())
+        )
+        val selected = profilePrefs.getString("launcher_background_color", "#10151D") ?: "#10151D"
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        choices.forEach { choice ->
+            val tile = TextView(this).apply {
+                text = (if (selected.equals(choice.second, true)) "✓\n" else "") + choice.first
+                textSize = 10.5f
+                gravity = Gravity.CENTER
+                setTextColor(0xFFF4F7FA.toInt())
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                    setColor(choice.third)
+                    cornerRadius = dp(9).toFloat()
+                    setStroke(dp(if (selected.equals(choice.second, true)) 2 else 1),
+                        if (selected.equals(choice.second, true)) 0xFFEAF3FC.toInt() else 0x667F91A5)
+                }
+                isFocusable = true
+                isClickable = true
+                setOnFocusChangeListener { view, focused -> applyGlassFocus(view, focused) }
+                setOnClickListener {
+                    profilePrefs.edit().putString("launcher_background_color", choice.second).apply()
+                    renderHome()
+                }
+            }
+            row.addView(tile, LinearLayout.LayoutParams(0, dp(54), 1f).apply {
+                if (row.childCount > 0) marginStart = dp(6)
+            })
+        }
+        panel.addView(row, LinearLayout.LayoutParams(-1, dp(58)))
+    }
+
     private fun addWallpaperPerformanceSection(panel: LinearLayout) {
         panel.addView(TextView(this).apply { text = "Wallpaper & Leistung"; textSize = 19f; setTextColor(0xFFF4F7FA.toInt()); setPadding(0, dp(14), 0, dp(8)) })
         val status = TextView(this).apply { textSize = 12f; setTextColor(0xFFB7C4D0.toInt()) }
@@ -749,6 +807,7 @@ class MainActivity : Activity() {
         addSleepTimerSection(panel)
         addSonySleepTimerSection(panel)
         addWallpaperPerformanceSection(panel)
+        addBackgroundColorSection(panel)
         addControlAction(panel, "Alle Einstellungen", "Systemeinstellungen des Fernsehers öffnen", Settings.ACTION_SETTINGS)
         panel.addView(TextView(this).apply {
             text = "Systemaktionen hängen von den Funktionen des Fernsehers ab."
