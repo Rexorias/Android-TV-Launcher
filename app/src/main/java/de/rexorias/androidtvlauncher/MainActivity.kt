@@ -9,10 +9,6 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.Bundle
-import android.media.session.MediaController
-import android.media.session.MediaSessionManager
-import android.provider.Settings.Secure
-import android.content.ComponentName
 import android.net.Uri
 import android.provider.Settings
 import android.view.Gravity
@@ -51,12 +47,6 @@ class MainActivity : Activity() {
     private val sleepTimer by lazy { SleepTimer(this) }
     private val sonyPrefs by lazy { getSharedPreferences("sony_bravia_control", MODE_PRIVATE) }
     private var phoneImportServer: PhoneImportServer? = null
-    private var activeMediaController: MediaController? = null
-    private var mediaSessionStatus: TextView? = null
-    private var mediaSessionTitle: TextView? = null
-    private var mediaPreviousButton: TextView? = null
-    private var mediaToggleButton: TextView? = null
-    private var mediaNextButton: TextView? = null
     private val timerHandler = Handler(Looper.getMainLooper())
     private var sleepStatus: TextView? = null
     private var sleepQuickIndex = -1
@@ -96,7 +86,6 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         if (::continueSection.isInitialized && hasWatchNextPermission()) renderContinueWatching()
-        if (mediaSessionStatus != null) refreshActiveMediaSession()
     }
 
     override fun onBackPressed() {
@@ -759,7 +748,6 @@ class MainActivity : Activity() {
         addAppGridSection(panel)
         addSleepTimerSection(panel)
         addSonySleepTimerSection(panel)
-        addActiveMediaSection(panel)
         addWallpaperPerformanceSection(panel)
         addControlAction(panel, "Alle Einstellungen", "Systemeinstellungen des Fernsehers öffnen", Settings.ACTION_SETTINGS)
         panel.addView(TextView(this).apply {
@@ -1103,152 +1091,6 @@ class MainActivity : Activity() {
     }
 
 
-    private fun addActiveMediaSection(panel: LinearLayout) {
-        panel.addView(TextView(this).apply {
-            text = "Mediensteuerung"
-            textSize = 19f
-            setTextColor(0xFFF4F7FA.toInt())
-            setPadding(0, dp(18), 0, dp(8))
-        })
-        mediaSessionTitle = TextView(this).apply {
-            textSize = 14f
-            setTextColor(0xFFEAF1F8.toInt())
-            setPadding(0, 0, 0, dp(4))
-            text = "Kein aktiver Mediaplayer erkannt."
-        }
-        panel.addView(mediaSessionTitle)
-        mediaSessionStatus = TextView(this).apply {
-            textSize = 11f
-            setTextColor(0xFF9EADBD.toInt())
-            setPadding(0, 0, 0, dp(8))
-        }
-        panel.addView(mediaSessionStatus)
-        val access = TextView(this).apply {
-            text = if (hasMediaNotificationAccess()) "Systemzugriff verwalten" else "Benachrichtigungszugriff erlauben"
-            textSize = 13f
-            gravity = Gravity.CENTER
-            setTextColor(0xFFF4F7FA.toInt())
-            background = focusTileBackground()
-            isFocusable = true
-            isClickable = true
-            setPadding(dp(12), dp(10), dp(12), dp(10))
-            setOnFocusChangeListener { view, focused -> applyGlassFocus(view, focused) }
-            setOnClickListener {
-                startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-            }
-        }
-        panel.addView(access, LinearLayout.LayoutParams(-1, dp(46)))
-        val controls = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-        }
-        fun createMediaButton(label: String, action: () -> Unit): TextView =
-            TextView(this).apply {
-                text = label
-                textSize = 14f
-                gravity = Gravity.CENTER
-                setTextColor(0xFFF4F7FA.toInt())
-                background = focusTileBackground()
-                isFocusable = false
-                isClickable = true
-                isEnabled = false
-                alpha = 0.35f
-                setOnFocusChangeListener { view, focused -> applyGlassFocus(view, focused) }
-                setOnClickListener {
-                    if (isEnabled) {
-                        action()
-                        refreshActiveMediaSession()
-                    }
-                }
-            }
-        mediaPreviousButton = createMediaButton("⏮") {
-            activeMediaController?.transportControls?.skipToPrevious()
-        }
-        mediaToggleButton = createMediaButton("▶ / ⏸") { toggleActiveMediaPlayback() }
-        mediaNextButton = createMediaButton("⏭") {
-            activeMediaController?.transportControls?.skipToNext()
-        }
-        listOf(mediaPreviousButton, mediaToggleButton, mediaNextButton).forEach { button ->
-            controls.addView(button, LinearLayout.LayoutParams(0, dp(44), 1f).apply {
-                marginStart = dp(3)
-                marginEnd = dp(3)
-            })
-        }
-        panel.addView(controls, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(6) })
-        refreshActiveMediaSession()
-    }
-
-    private fun hasMediaNotificationAccess(): Boolean {
-        val component = ComponentName(this, MediaSessionAccessService::class.java).flattenToString()
-        val enabled = Secure.getString(contentResolver, "enabled_notification_listeners").orEmpty()
-        return enabled.split(":").any { it.equals(component, ignoreCase = true) }
-    }
-
-    private fun refreshActiveMediaSession() {
-        val access = hasMediaNotificationAccess()
-        mediaSessionStatus?.text = if (access) {
-            "Systemzugriff freigegeben. Es werden aktive Mediensitzungen abgefragt."
-        } else {
-            "Optionaler Android-Zugriff nötig, um aktive Mediensitzungen zu erkennen. Ohne Freigabe bleibt die Steuerung deaktiviert."
-        }
-        val controller = if (access) runCatching {
-            getSystemService(MediaSessionManager::class.java)
-                ?.getActiveSessions(ComponentName(this, MediaSessionAccessService::class.java))
-                ?.firstOrNull { session ->
-                    val state = session.playbackState?.state
-                    state == android.media.session.PlaybackState.STATE_PLAYING ||
-                        state == android.media.session.PlaybackState.STATE_PAUSED ||
-                        state == android.media.session.PlaybackState.STATE_BUFFERING
-                }
-        }.getOrNull() else null
-        activeMediaController = controller
-        val metadata = controller?.metadata
-        val title = metadata?.getString(android.media.MediaMetadata.METADATA_KEY_TITLE)
-            ?: metadata?.getString(android.media.MediaMetadata.METADATA_KEY_DISPLAY_TITLE)
-        val artist = metadata?.getString(android.media.MediaMetadata.METADATA_KEY_ARTIST)
-            ?: metadata?.getString(android.media.MediaMetadata.METADATA_KEY_ALBUM_ARTIST)
-        mediaSessionTitle?.text = when {
-            !access -> "Medienerkennung nicht freigegeben."
-            controller == null -> "Kein aktiver Mediaplayer erkannt."
-            !title.isNullOrBlank() -> listOfNotNull(title, artist?.takeIf { it.isNotBlank() }).joinToString(" · ")
-            else -> controller.packageName
-        }
-        val actions = controller?.playbackState?.actions ?: 0L
-        fun setAvailable(button: TextView?, supported: Boolean) {
-            button?.apply {
-                visibility = if (supported) View.VISIBLE else View.GONE
-                isEnabled = supported
-                isFocusable = supported
-                alpha = if (supported) 1f else 0.35f
-            }
-        }
-        setAvailable(mediaPreviousButton,
-            actions and android.media.session.PlaybackState.ACTION_SKIP_TO_PREVIOUS != 0L)
-        setAvailable(mediaNextButton,
-            actions and android.media.session.PlaybackState.ACTION_SKIP_TO_NEXT != 0L)
-        setAvailable(mediaToggleButton,
-            actions and (android.media.session.PlaybackState.ACTION_PLAY or
-                android.media.session.PlaybackState.ACTION_PAUSE or
-                android.media.session.PlaybackState.ACTION_PLAY_PAUSE) != 0L)
-    }
-
-    private fun toggleActiveMediaPlayback() {
-        val controller = activeMediaController ?: return
-        val state = controller.playbackState?.state
-        val actions = controller.playbackState?.actions ?: 0L
-        when {
-            state == android.media.session.PlaybackState.STATE_PLAYING &&
-                actions and android.media.session.PlaybackState.ACTION_PAUSE != 0L ->
-                controller.transportControls.pause()
-            state != android.media.session.PlaybackState.STATE_PLAYING &&
-                actions and android.media.session.PlaybackState.ACTION_PLAY != 0L ->
-                controller.transportControls.play()
-            actions and android.media.session.PlaybackState.ACTION_PLAY_PAUSE != 0L ->
-                controller.transportControls.play()
-            else -> Toast.makeText(this, "Diese App bietet keine passende Wiedergabeaktion an.", Toast.LENGTH_SHORT).show()
-        }
-    }
-
     private fun addSonySleepTimerSection(panel: LinearLayout) {
         panel.addView(TextView(this).apply {
             text = "Sony TV · Sleep-Timer"
@@ -1525,7 +1367,6 @@ class MainActivity : Activity() {
         if (controlCenterOpen) return
         controlCenterReturnFocus = currentFocus
         controlCenterOpen = true
-        refreshActiveMediaSession()
         controlScrim.alpha = 0f
         controlScrim.visibility = View.VISIBLE
         controlScroll.visibility = View.VISIBLE
