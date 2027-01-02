@@ -50,3 +50,51 @@ These items are tracked for systematic implementation and validation. They are r
 - Before implementing any item, compare the current branch and earlier Beta versions, previous attempts, user-approved measurements, and known device test results.
 - Retain working behavior and approved dimensions. Avoid reintroducing failed approaches or restarting from a generic baseline.
 - Treat code implementation, successful CI build, and successful on-device validation as separate completion states.
+
+## Consolidated visual and interaction backlog from prior user feedback — 2026-12-30 to 2027-01-02
+
+The following previously reported defects and agreed design requirements must be tracked alongside the newer items above. Do not treat this list as newly discovered scope; it consolidates earlier user feedback that must not be lost.
+
+### App grid, icons and focus presentation
+- App icons and tiles were reported as much too large. Reduce them to the previously discussed compact presentation; recover the exact agreed dimensions from earlier implementation / conversation history before changing values.
+- Tiles were also reported as excessively large and too heavily outlined. Reduce visual bulk and remove the heavy border treatment in favor of the agreed subtle glass styling.
+- Restore the intended gradient treatment; the user reported that the gradient was missing and the interface looked cheap without it.
+- Preserve the Apple-TV-inspired continuous home layout and the established app-grid column behavior. Do not reset the grid or icon measurements without checking earlier decisions.
+- Focused app tiles should use the previously discussed restrained lift / scale, shadow, light edge and animation treatment inspired by the Plume reference. Keep focus effects clipped within screen bounds and avoid cutting off tiles or artwork.
+- Prefer Android TV banner artwork where available; otherwise use the normal app icon. Maintain sharp, correctly sized app artwork.
+
+### Wallpaper and image framing / quality
+- The home wallpaper must visually extend to both the left and right screen edges, independent of inner app-tile padding.
+- Preserve image aspect ratio. Do not stretch or distort images.
+- The user reported that their own image appeared too large and did not fill the left/right edges as intended. Review actual image framing and container bounds, not only source resolution.
+- The wallpaper image request width was previously increased from 1920 px to 3840 px for the 4K Sony reference display. Preserve this decision unless measurements show a specific reason to change it.
+- Images transferred from the phone to the TV were reported as blurry / too low-resolution. Preserve original detail and resolution through transfer; avoid unnecessary JPEG compression, additional downscaling or recompression on receipt. Display at an appropriate resolution for the 4K panel.
+- Keep existing no-distortion behavior and previously agreed framing rules. Check actual layout bounds at runtime rather than assuming panel pixels equal Android view pixels.
+
+### Control Center placement and interaction
+- The Control Center button/background at the top-right was reported as extending outside the wallpaper / image display area. Correct its position and clipping so the complete control is contained within the intended image area and screen bounds.
+- The dropdown Control Center was previously reported as not opening or not being usable; D-pad / remote navigation was also reported as not working correctly. Verify opening, closing, focus order, selection, back navigation and visibility on the Sony remote.
+- Preserve the approved Apple-TV-inspired continuous panel: compact quick-access controls at the top, clear settings rows below, glass surfaces and subtle light-blue edge treatments.
+- The compact top quick-access row previously specified WLAN, Bluetooth and Ton; settings rows below include Anzeige, Hintergrundbild and Sleep-Timer. Keep the agreed grouping and labels unless a later user decision changes them.
+- Keep the Control Center's existing glass language and subtle Aero-like edges; do not replace it with heavy outlined tiles.
+- The user's current clarification for the audio button is the separate Sony quick-setting selection panel with exactly the options TV-Lautsprecher and Audiosystem. This is distinct from the earlier general Sony "Ton" settings page. Keep those two destinations clearly distinguished.
+
+### Continue Watching presentation
+- The user previously reported that Continue Watching showed text only and no images, including for Disney+, Prime Video, HBO Max and RTL+.
+- The current black-card symptom is a continuation of that earlier artwork defect. Keep the existing data retrieval unless evidence proves it faulty; investigate poster URI access, HTTPS loading, cache, decoding and ImageView display.
+- The media row should show real provider artwork and the actual playback progress, not synthetic or unrelated artwork.
+
+### Background color selection and visual consistency
+- User explicitly expects selectable launcher background colors. The feature was discussed and colors were previously predetermined in conversation, but no selection UI was included in Beta 0.6.
+- Recover the exact agreed color palette from conversation history before implementation. Do not invent replacement colors.
+- Add a visible color-selection control, apply the selected background consistently across relevant launcher / Control Center surfaces, and persist the choice.
+- Audit overall design consistency: surfaces, gradient, backgrounds, focus states, borders, typography, spacing, icon scale and image bounds should read as one coherent design.
+
+### Acceptance checks for visual work
+- Compare screenshots on the Sony XR-65X94J against the earlier approved layout and dimensions.
+- Verify all app icons / tiles are compact and consistent, with no unwanted heavy outlines.
+- Verify the wallpaper fills the intended horizontal area without distortion and the top-right Control Center control remains inside the image / screen bounds.
+- Verify gradients, glass surfaces and focus effects are present and consistent.
+- Verify Control Center remote navigation end-to-end.
+- Verify phone-imported photos retain sharpness and detail.
+- Verify Continue Watching cards show actual artwork and progress where providers supply them.
