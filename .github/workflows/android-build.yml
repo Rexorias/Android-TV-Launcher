@@ -2,7 +2,7 @@ name: Android build
 
 on:
   push:
-    branches: [main, beta-0.6-development, beta-0.7-development]
+    branches: [main, beta-0.6-development, beta-0.7-development, beta-0.8-development]
   pull_request:
     branches: [main]
   workflow_dispatch:

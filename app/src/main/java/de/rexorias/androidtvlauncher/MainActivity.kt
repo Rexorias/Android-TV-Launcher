@@ -169,14 +169,19 @@ class MainActivity : Activity() {
         }
         topBar.addView(controlButton, LinearLayout.LayoutParams(dp(48), dp(48)))
         val hero = FrameLayout(this).apply {
-            setBackgroundColor(backgroundColor)
-            clipChildren = false
-            clipToPadding = false
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(backgroundColor)
+                cornerRadius = dp(18).toFloat()
+            }
+            clipChildren = true
+            clipToPadding = true
+            clipToOutline = true
         }
         // Artwork belongs in a shallow header above the app grid, never as a
         // full-screen wallpaper. Its lower edge fades into the chosen base color.
         wallpaperHero = WallpaperRenderer(this).apply {
             contentDescription = "Ausgewähltes Hintergrundbild im Kopfbereich"
+            clipToOutline = true
         }
         hero.addView(wallpaperHero, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, dp(252), Gravity.TOP
@@ -542,26 +547,36 @@ class MainActivity : Activity() {
                         })
                         item.addView(details, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
                         item.setOnClickListener {
-                            progress.text = "Hintergrund wird übernommen …"
                             progress.text = "Bild wird geladen …"
                             item.isEnabled = false
-                            wallpaperLibrary.loadBitmap(wallpaper.imageUrl, maxWidth = 3840) { bitmap ->
-                                runOnUiThread {
-                                    if (!dialog.isShowing) return@runOnUiThread
-                                    if (bitmap == null) {
+                            val candidates = listOf(wallpaper.imageUrl, wallpaper.thumbnailUrl).distinct()
+                            fun tryCandidate(index: Int) {
+                                if (index >= candidates.size) {
+                                    if (dialog.isShowing) {
                                         progress.text = "Das Bild konnte nicht geladen werden. Bitte ein anderes Motiv versuchen."
                                         item.isEnabled = true
-                                    } else {
-                                        wallpaperLibrary.select(wallpaper)
-                                        profilePrefs.edit().remove("personal_wallpaper_path").remove("local_video_uri").apply()
-                                        wallpaperHero?.setPoster(bitmap)
-                                        wallpaperHero?.setAnimatedSource(wallpaper.videoUrl?.let(android.net.Uri::parse))
-                                        applyWallpaperProfile()
-                                        dialog.dismiss()
-                                        Toast.makeText(this, "Hintergrundbild übernommen", Toast.LENGTH_SHORT).show()
+                                    }
+                                    return
+                                }
+                                val candidateUrl = candidates[index]
+                                wallpaperLibrary.loadBitmap(candidateUrl, maxWidth = 3840) { bitmap ->
+                                    runOnUiThread {
+                                        if (!dialog.isShowing) return@runOnUiThread
+                                        if (bitmap == null) {
+                                            tryCandidate(index + 1)
+                                        } else {
+                                            wallpaperLibrary.select(wallpaper.copy(imageUrl = candidateUrl))
+                                            profilePrefs.edit().remove("personal_wallpaper_path").remove("local_video_uri").apply()
+                                            wallpaperHero?.setPoster(bitmap)
+                                            wallpaperHero?.setAnimatedSource(wallpaper.videoUrl?.let(android.net.Uri::parse))
+                                            applyWallpaperProfile()
+                                            dialog.dismiss()
+                                            Toast.makeText(this, "Hintergrundbild übernommen", Toast.LENGTH_SHORT).show()
+                                        }
                                     }
                                 }
                             }
+                            tryCandidate(0)
                         }
                         list.addView(item, LinearLayout.LayoutParams(
                             LinearLayout.LayoutParams.MATCH_PARENT, dp(112)
@@ -740,7 +755,6 @@ class MainActivity : Activity() {
             Triple("⌁", "WLAN", Settings.ACTION_WIFI_SETTINGS),
             Triple("◉", "Bluetooth", Settings.ACTION_BLUETOOTH_SETTINGS),
             Triple("▣", "Bild", Settings.ACTION_DISPLAY_SETTINGS),
-            Triple("▧", "Hintergrund", "launcher.wallpaper"),
         )
         val quickGrid = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -801,7 +815,6 @@ class MainActivity : Activity() {
         })
 
         val settings = listOf(
-            Triple("Anzeige", "Bildschirm- und Anzeigeeinstellungen", Settings.ACTION_DISPLAY_SETTINGS),
             Triple("Hintergrundbild", "Hintergründe und Ambient Studio", "launcher.wallpaper"),
         )
         settings.forEach { entry ->
@@ -892,12 +905,22 @@ class MainActivity : Activity() {
             startActivity(Intent(action))
             closeControlCenter()
         } catch (_: Exception) {
+            if (action == Settings.ACTION_BLUETOOTH_SETTINGS) {
+                try {
+                    startActivity(Intent(Settings.ACTION_SETTINGS))
+                    closeControlCenter()
+                    Toast.makeText(this, "Bluetooth bitte in den Systemeinstellungen öffnen", Toast.LENGTH_LONG).show()
+                    return
+                } catch (_: Exception) {
+                    // Fall through to the common unavailable message.
+                }
+            }
             Toast.makeText(this, "Diese Einstellung wird vom Gerät nicht angeboten", Toast.LENGTH_LONG).show()
         }
     }
 
     private fun showAppOptions(app: LauncherApp, allApps: List<LauncherApp>) {
-        val options = arrayOf("App ausblenden", "Nach oben verschieben", "Nach unten verschieben", "App deinstallieren")
+        val options = arrayOf("App ausblenden", "Verschieben", "App deinstallieren")
         AlertDialog.Builder(this)
             .setTitle(app.title)
             .setItems(options) { _, choice ->
@@ -909,17 +932,8 @@ class MainActivity : Activity() {
                         Toast.makeText(this, "${app.title} ausgeblendet", Toast.LENGTH_SHORT).show()
                         renderHome()
                     }
-                    1, 2 -> {
-                        val order = allApps.map { it.packageName }.toMutableList()
-                        val index = order.indexOf(app.packageName)
-                        val target = if (choice == 1) index - 1 else index + 1
-                        if (index >= 0 && target in order.indices) {
-                            val temp = order[index]; order[index] = order[target]; order[target] = temp
-                            profilePrefs.edit().putString("app_order", order.joinToString("|")).apply()
-                            renderHome()
-                        }
-                    }
-                    3 -> {
+                    1 -> moveAppToPosition(app, allApps)
+                    2 -> {
                         try {
                             startActivity(Intent(Intent.ACTION_DELETE, Uri.parse("package:${app.packageName}")))
                         } catch (_: Exception) {
@@ -927,6 +941,31 @@ class MainActivity : Activity() {
                         }
                     }
                 }
+            }
+            .setNegativeButton("Abbrechen", null)
+            .show()
+    }
+
+    /**
+     * D-pad-friendly destination picker. Selecting a destination inserts the
+     * app at that position and persists the complete order immediately.
+     */
+    private fun moveAppToPosition(app: LauncherApp, allApps: List<LauncherApp>) {
+        val order = allApps.map { it.packageName }.toMutableList()
+        val currentIndex = order.indexOf(app.packageName)
+        if (currentIndex < 0 || order.isEmpty()) return
+        val destinations = allApps.mapIndexed { index, candidate ->
+            val marker = if (index == currentIndex) "  ·  aktuelle Position" else ""
+            "${index + 1}. ${candidate.title}$marker"
+        }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle("„${app.title}“ verschieben")
+            .setItems(destinations) { _, destination ->
+                val packageName = order.removeAt(currentIndex)
+                order.add(destination.coerceIn(0, order.size), packageName)
+                profilePrefs.edit().putString("app_order", order.joinToString("|")).apply()
+                renderHome()
+                Toast.makeText(this, "${app.title} wurde verschoben", Toast.LENGTH_SHORT).show()
             }
             .setNegativeButton("Abbrechen", null)
             .show()
@@ -1175,7 +1214,7 @@ class MainActivity : Activity() {
                     val details = LinearLayout(this).apply {
                         orientation = LinearLayout.VERTICAL
                         gravity = Gravity.BOTTOM
-                        setPadding(dp(12), dp(28), dp(12), dp(10))
+                        setPadding(dp(12), dp(14), dp(12), dp(9))
                         background = android.graphics.drawable.GradientDrawable(
                             android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                             intArrayOf(0x00000000, 0xD9000000.toInt())
@@ -1183,7 +1222,7 @@ class MainActivity : Activity() {
                     }
                     details.addView(TextView(this).apply {
                         text = item.title
-                        textSize = 14f
+                        textSize = 13.5f
                         maxLines = 2
                         ellipsize = android.text.TextUtils.TruncateAt.END
                         setTextColor(0xFFFFFFFF.toInt())
@@ -1208,10 +1247,10 @@ class MainActivity : Activity() {
                         })
                     }
                     card.addView(details, FrameLayout.LayoutParams(
-                        FrameLayout.LayoutParams.MATCH_PARENT, dp(70), Gravity.BOTTOM
+                        FrameLayout.LayoutParams.MATCH_PARENT, dp(92), Gravity.BOTTOM
                     ))
                     item.posterArtUri?.let { loadWatchNextPoster(it, poster) }
-                    cards.addView(card, LinearLayout.LayoutParams(dp(190), dp(108)).apply {
+                    cards.addView(card, LinearLayout.LayoutParams(dp(190), dp(124)).apply {
                         marginEnd = dp(14)
                     })
                 }
@@ -1225,7 +1264,7 @@ class MainActivity : Activity() {
                     addView(cards)
                 }
                 continueSection.addView(filmstrip, LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, dp(124)
+                    LinearLayout.LayoutParams.MATCH_PARENT, dp(140)
                 ))
             }
     }
