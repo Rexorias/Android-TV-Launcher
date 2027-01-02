@@ -123,7 +123,7 @@ Dokumentierte Ansätze:
 - [ ] Banner bevorzugen, normales App-Icon als Fallback; eigene App-Artworks unterstützen.
 - [ ] Fokusverhalten: dezentes Anheben/Skalieren, Schatten, Lichtkante und Animation; kein Clipping.
 - [ ] Gradient und korrekte Bildschärfe wiederherstellen.
-- [ ] D-pad-Fokusreihenfolge und OK-/Long-press-Verhalten vollständig testen.
+- [ ] D-pad-Fokusreihenfolge und OK-/Long-press-Verhalten vollständig testen (gebündelter Abschlusstest am Ende).
 - [ ] **Nach Abschluss der bereits laufenden CI-, Fernbedienungs- und Bannerprüfungen:** Long-press-Menü korrigieren. Die getrennten Einträge „Nach oben verschieben“ und „Nach unten verschieben“ entfallen; ein einzelner Menüpunkt „Verschieben“ bleibt.
 - [ ] Verschiebemodus per D-pad: App frei durch das Raster navigieren, Position mit OK bestätigen, mit Zurück abbrechen.
 - [ ] Beim Verschieben Apps automatisch nachrücken lassen; Reihenfolge dauerhaft speichern und nach Neustart wiederherstellen.
@@ -146,8 +146,8 @@ Umsetzung auf `beta-0.7-development`:
 - [x] Fokusanimation moderat angepasst: 1,055 Skalierung, 200 ms beim Fokussieren, 160 ms beim Verlassen.
 - [x] Clipping an den Grid-/Scroll-Containern für die Fokusbewegung gelockert.
 - [ ] CI-/Compile-Prüfung. Der Workflow wurde für Pushes auf `beta-0.7-development` erweitert; für die bisherigen Commits wurde noch kein passender Push-Run zurückgegeben.
-- [ ] Fernbedienungs- und Layoutprüfung auf dem Sony XR-65X94J.
-- [ ] Bestätigung der tatsächlichen Bannerqualität und Skalierung auf dem Fernseher.
+- [ ] Fernbedienungs- und Layoutprüfung auf dem Sony XR-65X94J (zurückgestellt bis zur vollständigen Fertigstellung aller Arbeitspakete).
+- [ ] Bestätigung der tatsächlichen Bannerqualität und Skalierung auf dem Fernseher (zurückgestellt bis zur vollständigen Fertigstellung aller Arbeitspakete).
 
 Code-Commit: `bb1c8a0bbeee1865dd64f84506b15e2ba380fbb3`.
 CI-Konfiguration: Commit `6e02d9004651ef50e9d541c1853d805988980701` ergänzt `beta-0.7-development` als Push-Branch im Android-Build-Workflow.
@@ -160,7 +160,7 @@ Erste Umsetzung auf `beta-0.7-development`:
 - [x] Der Deckkraft-Slider aktualisiert App-Kacheln gezielt, ohne deren Hintergrund versehentlich durch den Control-Center-Stil zu ersetzen.
 - [x] App-Kacheln sind für die gezielte Aktualisierung markiert; andere fokussierbare Oberflächen behalten ihren Control-Center-Hintergrund.
 - [ ] CI-/Compile-Prüfung.
-- [ ] Sichtprüfung auf dem Sony XR-65X94J: Lesbarkeit, Kontrast, Kanten und Wirkung der drei Stile.
+- [ ] Sichtprüfung auf dem Sony XR-65X94J: Lesbarkeit, Kontrast, Kanten und Wirkung der drei Stile (gebündelter Abschlusstest).
 - [ ] Prüfen, ob ein echter Hintergrund-Blur auf Android TV 12 performant und technisch sinnvoll umsetzbar ist. Die aktuelle Änderung erzeugt weiterhin einen transluzenten Glass-Look, keinen nachgewiesenen Echtzeit-Blur.
 
 Code-Commit: `18b7f49423f38cde137b65d7e65e23d16b26be1f`.
@@ -175,9 +175,20 @@ Code-Commit: `18b7f49423f38cde137b65d7e65e23d16b26be1f`.
 - [ ] TV-Performance und D-pad-Animationen prüfen.
 
 ### Arbeitspaket 3 — Hintergrundbild, Bildimport und Framing
+Status: **CODE** (CI- und gebündelte TV-Prüfung ausstehend)
+
+Erste Umsetzung auf `beta-0.7-development`:
+- [x] Wallpaper-Renderer aus dem nur 380-dp-hohen Hero-Bereich herausgelöst und als vollflächige Hintergrundebene direkt unter die Launcher-Oberfläche gelegt.
+- [x] Wallpaper bleibt mit `CENTER_CROP` proportional, wird nicht verzerrt; das 16:9-TV-Panel erhält damit eine bildschirmfüllende Darstellung statt eines stark beschnittenen Panorama-Ausschnitts im schmalen Hero-Fenster.
+- [x] Dezenter, bildschirmweiter Verlauf über dem Wallpaper verbessert die Lesbarkeit der darüberliegenden App- und Textbereiche.
+- [ ] Build/Compile-Prüfung.
+- [ ] Insets, Crop und Bildwirkung werden wie vereinbart erst im gemeinsamen Sony-Abschlusstest geprüft.
+
+Code-Commit: `14536f90ebc2fcf7d1dbbc56cb3f9b5f4122c801`.
+
 - [ ] Hintergrund edge-to-edge über den vorgesehenen Bildschirmbereich.
 - [ ] Seitenverhältnis erhalten; keine Verzerrung.
-- [ ] View-Bounds, Insets, Crop und Dichte am realen TV prüfen.
+- [ ] View-Bounds, Insets, Crop und Dichte am realen TV prüfen (gebündelter Abschlusstest, nicht während der Entwicklung).
 - [ ] 3840-px-Quellenbreite, wo verfügbar, beibehalten.
 - [ ] Handyfotos ohne unnötige JPEG-Kompression, Verkleinerung oder erneute Kompression importieren.
 - [ ] Importierte Originaldatei bzw. verlustarme Kopie speichern und Metadaten/Orientierung korrekt behandeln.
