@@ -322,7 +322,9 @@ class MainActivity : Activity() {
             return
         }
 
-        val url = wallpaperLibrary.selectedUrl() ?: return
+        // A curated NASA 4K image is the first-run default. A user selection
+        // always takes precedence; the default is never written over it.
+        val url = wallpaperLibrary.selectedUrl() ?: WallpaperLibrary.DEFAULT_WALLPAPER_URL
         wallpaperLibrary.loadBitmap(url, maxWidth = 3840) { bitmap ->
             runOnUiThread {
                 if (bitmap != null) wallpaperHero?.setPoster(bitmap)
