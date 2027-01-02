@@ -138,13 +138,9 @@ class MainActivity : Activity() {
         val topBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.END or Gravity.CENTER_VERTICAL
-            setPadding(dp(10), dp(6), dp(10), dp(6))
-            background = android.graphics.drawable.GradientDrawable().apply {
-                cornerRadius = dp(28).toFloat()
-                setColor(0x55313D4B)
-                setStroke(dp(1), 0x66FFFFFF)
-            }
-            elevation = dp(8).toFloat()
+            setPadding(0, 0, 0, 0)
+            background = null
+            elevation = 0f
         }
         val clock = android.widget.TextClock(this).apply {
             format24Hour = "HH:mm"
@@ -192,26 +188,6 @@ class MainActivity : Activity() {
                 intArrayOf(0x00000000, 0x33101824, 0xC8101722.toInt(), 0xFF10151D.toInt())
             )
         }, FrameLayout.LayoutParams(-1, dp(205), Gravity.BOTTOM))
-        val heroCaption = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.BOTTOM
-            setPadding(dp(34), 0, dp(34), dp(24))
-            addView(TextView(this@MainActivity).apply {
-                text = "DEIN ZUHAUSE FÜR ENTERTAINMENT"
-                textSize = 10f
-                letterSpacing = 0.18f
-                setTextColor(0xFFD4DFEA.toInt())
-            })
-            addView(TextView(this@MainActivity).apply {
-                text = "Alles an einem Ort."
-                textSize = 27f
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setTextColor(0xFFFFFFFF.toInt())
-                setShadowLayer(dp(8).toFloat(), 0f, dp(2).toFloat(), 0x99000000.toInt())
-                setPadding(0, dp(5), 0, 0)
-            })
-        }
-        hero.addView(heroCaption, FrameLayout.LayoutParams(-1, dp(125), Gravity.BOTTOM))
         content.addView(hero, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, dp(380)
         ).apply {
@@ -1129,12 +1105,12 @@ class MainActivity : Activity() {
         try {
             when (action) {
                 "launcher.audio_output" -> {
-                    // Sony Android TV 12 exposes the sound settings through its
-                    // own config-settings app. The old SpeakerDialogActivity
-                    // component belongs to the wrong package on this TV.
+                    // First try the Sony Home Theatre Control entry point
+                    // identified in the reference BRAVIA launcher project.
+                    // Confirm the exact speaker-selection destination on the XR-65X94J.
                     val sonySound = Intent().setClassName(
-                        "com.sony.dtv.configsettings",
-                        "com.sony.dtv.configsettings.SoundSettingActivity"
+                        "com.sony.dtv",
+                        "com.sony.dtv.HomeTheatreControl"
                     )
                     startActivity(sonySound)
                 }
