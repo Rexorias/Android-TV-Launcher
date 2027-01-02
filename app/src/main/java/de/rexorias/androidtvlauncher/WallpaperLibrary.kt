@@ -7,6 +7,8 @@ import android.net.Uri
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.io.File
+import java.security.MessageDigest
 import java.util.concurrent.Executors
 
 data class WallpaperSource(val id: String, val name: String, val description: String)
@@ -50,15 +52,17 @@ class WallpaperLibrary(context: Context) {
     }
 
     fun availableSources(): List<WallpaperSource> = listOf(
+        WallpaperSource("nasa", "NASA Bildarchiv", "James-Webb-, Hubble-, Erde- und Weltraummotive in hoher Auflösung"),
         WallpaperSource("commons", "Wikimedia Commons", "Freie Fotos, Landschaften und Kunst aus Commons"),
         WallpaperSource("museum_open", "Museum Open Access", "Kuratierte gemeinfreie Kunstwerke aus offenen Museumssammlungen"),
-        WallpaperSource("animated_cc0", "Animierte Hintergründe", "25 WebM-Loops in Natur, Weltraum, Abstrakt, Anime-Szenerie und Gaming")
+        WallpaperSource("animated_cc0", "Ambient Studio · CC0", "Animierte 1080p-Loops aus Natur, Weltraum, Abstrakt, Anime und Gaming")
     )
 
     fun loadCatalog(sourceId: String, onResult: (Result<List<Wallpaper>>) -> Unit) {
         executor.execute {
             try {
                 val wallpapers = when (sourceId) {
+                    "nasa" -> loadNasaCatalog()
                     "commons" -> loadCommonsCatalog()
                     "museum_open" -> loadMuseumCatalog()
                     "animated_cc0" -> loadAnimatedCatalog()
@@ -69,6 +73,82 @@ class WallpaperLibrary(context: Context) {
                 onResult(Result.failure(error))
             }
         }
+    }
+
+
+    /**
+     * NASA Image and Video Library search. Thumbnails come from the search
+     * response; the selected original is resolved from the asset manifest.
+     * Each result keeps the NASA-provided photographer / center metadata.
+     */
+    private fun loadNasaCatalog(): List<Wallpaper> {
+        val searches = listOf(
+            "nebula" to "Deep Space",
+            "James Webb galaxy" to "James Webb",
+            "Earth from space" to "Erde",
+            "moon surface" to "Mond",
+            "Mars" to "Mars"
+        )
+        val results = linkedMapOf<String, Wallpaper>()
+        for ((query, category) in searches) {
+            val searchUrl = Uri.parse("https://images-api.nasa.gov/search").buildUpon()
+                .appendQueryParameter("q", query)
+                .appendQueryParameter("media_type", "image")
+                .appendQueryParameter("page_size", "8")
+                .build().toString()
+            val root = JSONObject(readUrl(searchUrl))
+            val items = root.optJSONObject("collection")?.optJSONArray("items") ?: continue
+            for (index in 0 until items.length()) {
+                val item = items.optJSONObject(index) ?: continue
+                val data = item.optJSONArray("data")?.optJSONObject(0) ?: continue
+                val nasaId = data.optString("nasa_id").trim()
+                if (nasaId.isBlank() || results.containsKey(nasaId)) continue
+                val links = item.optJSONArray("links") ?: continue
+                var preview = ""
+                for (linkIndex in 0 until links.length()) {
+                    val link = links.optJSONObject(linkIndex) ?: continue
+                    if (link.optString("rel") == "preview") {
+                        preview = link.optString("href")
+                        break
+                    }
+                }
+                if (preview.isBlank()) continue
+                val manifestUrl = "https://images-api.nasa.gov/asset/$nasaId"
+                val manifest = runCatching { JSONObject(readUrl(manifestUrl)) }.getOrNull()
+                val files = manifest?.optJSONObject("collection")?.optJSONArray("items")
+                var original = ""
+                if (files != null) {
+                    for (fileIndex in 0 until files.length()) {
+                        val href = files.optJSONObject(fileIndex)?.optString("href").orEmpty()
+                        val lower = href.lowercase()
+                        if ((lower.endsWith(".jpg") || lower.endsWith(".jpeg") || lower.endsWith(".png")) &&
+                            (lower.contains("~orig.") || lower.contains("~large."))) {
+                            original = href
+                            if (lower.contains("~orig.")) break
+                        }
+                    }
+                }
+                if (original.isBlank()) {
+                    original = "https://images-assets.nasa.gov/image/$nasaId/$nasaId~orig.jpg"
+                }
+                val photographer = data.optString("photographer").ifBlank {
+                    data.optString("center").ifBlank { "NASA" }
+                }
+                val title = data.optString("title").ifBlank { nasaId }
+                results[nasaId] = Wallpaper(
+                    title = title,
+                    thumbnailUrl = preview,
+                    imageUrl = original,
+                    artist = photographer,
+                    license = "NASA Media Usage Guidelines · Bildnachweis beachten",
+                    licenseUrl = "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+                    sourceName = "NASA Image and Video Library",
+                    category = category
+                )
+            }
+        }
+        if (results.isEmpty()) throw IllegalStateException("NASA hat momentan keine passenden Bilder geliefert.")
+        return results.values.toList()
     }
 
     private fun loadCommonsCatalog(): List<Wallpaper> {
@@ -162,19 +242,71 @@ class WallpaperLibrary(context: Context) {
         return wallpapers
     }
 
-    fun loadBitmap(url: String, maxWidth: Int = 1920, onResult: (Bitmap?) -> Unit) {
+    fun loadBitmap(url: String, maxWidth: Int = 3840, onResult: (Bitmap?) -> Unit) {
         executor.execute {
             val bitmap = try {
+                val cachedFile = wallpaperCacheFile(url)
+                if (!cachedFile.isFile || cachedFile.length() == 0L) {
+                    downloadToCache(url, cachedFile)
+                }
                 val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                openConnection(url).inputStream.use { BitmapFactory.decodeStream(it, null, bounds) }
-                var sampleSize = 1
-                while (bounds.outWidth / sampleSize > maxWidth) sampleSize *= 2
-                val options = BitmapFactory.Options().apply { inSampleSize = sampleSize }
-                openConnection(url).inputStream.use { BitmapFactory.decodeStream(it, null, options) }
+                BitmapFactory.decodeFile(cachedFile.absolutePath, bounds)
+                if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+                    cachedFile.delete()
+                    null
+                } else {
+                    var sampleSize = 1
+                    while (bounds.outWidth / sampleSize > maxWidth) sampleSize *= 2
+                    val options = BitmapFactory.Options().apply {
+                        inSampleSize = sampleSize
+                        inPreferredConfig = Bitmap.Config.RGB_565
+                    }
+                    BitmapFactory.decodeFile(cachedFile.absolutePath, options)
+                }
             } catch (_: Exception) {
                 null
             }
             onResult(bitmap)
+        }
+    }
+
+    private fun wallpaperCacheFile(url: String): File {
+        val digest = MessageDigest.getInstance("SHA-256")
+            .digest(url.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+        val directory = File(appContext.cacheDir, "wallpaper-images")
+        if (!directory.exists()) directory.mkdirs()
+        return File(directory, "$digest.image")
+    }
+
+    private fun downloadToCache(url: String, destination: File) {
+        val temporary = File(destination.parentFile, destination.name + ".part")
+        val connection = openConnection(url)
+        try {
+            val status = connection.responseCode
+            if (status !in 200..299) throw IllegalStateException("Wallpaper-Server antwortet mit HTTP $status")
+            connection.inputStream.use { input ->
+                temporary.outputStream().buffered().use { output -> input.copyTo(output) }
+            }
+            if (!temporary.renameTo(destination)) {
+                temporary.copyTo(destination, overwrite = true)
+                temporary.delete()
+            }
+            trimWallpaperCache(destination.parentFile)
+        } finally {
+            connection.disconnect()
+            if (temporary.exists()) temporary.delete()
+        }
+    }
+
+    private fun trimWallpaperCache(directory: File?) {
+        val files = directory?.listFiles()?.filter { it.isFile && !it.name.endsWith(".part") }
+            ?.sortedBy { it.lastModified() } ?: return
+        var totalBytes = files.sumOf { it.length() }
+        for (file in files) {
+            if (totalBytes <= MAX_WALLPAPER_CACHE_BYTES) break
+            val length = file.length()
+            if (file.delete()) totalBytes -= length
         }
     }
 
@@ -183,6 +315,7 @@ class WallpaperLibrary(context: Context) {
             connectTimeout = 12000
             readTimeout = 18000
             instanceFollowRedirects = true
+            setRequestProperty("User-Agent", "RexoriasAndroidTVLauncher/0.6 (wallpaper gallery)")
         }
 
     private fun readUrl(url: String): String {
@@ -202,11 +335,13 @@ class WallpaperLibrary(context: Context) {
             .replace("&amp;", "&").replace(Regex("\\s+"), " ").trim()
 
     companion object {
+        const val DEFAULT_WALLPAPER_URL = "https://assets.science.nasa.gov/content/dam/science/cds/svs/a030000/a031100/a031186/eta-carina-cliffs_00468.png"
         private const val KEY_SELECTED_URL = "selected_url"
         private const val KEY_SELECTED_TITLE = "selected_title"
         private const val KEY_SELECTED_ARTIST = "selected_artist"
         private const val KEY_SELECTED_LICENSE = "selected_license"
         private const val KEY_SELECTED_LICENSE_URL = "selected_license_url"
         private const val KEY_SELECTED_VIDEO_URL = "selected_video_url"
+        private const val MAX_WALLPAPER_CACHE_BYTES = 96L * 1024L * 1024L
     }
 }

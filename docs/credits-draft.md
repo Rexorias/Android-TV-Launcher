@@ -25,6 +25,10 @@ For every included asset, record at least:
 
 Candidate sources already identified for review include Wikimedia Commons, museum open-access collections, NASA material, and animated CC0 candidates. Inclusion is conditional on verifying the individual asset and its license. Do not assume that Apple or Amazon Aerial / ambient video scenes can be redistributed merely because a scene list or downloader is open source.
 
+## Project-wide third-party acknowledgement policy
+
+The same approach applies to **every** external repository used by this project, not only Plume. Whenever code, a component, a design asset, or a technical implementation is reused or adapted from another GitHub project, record the upstream project, exact source / version, license, required notices, and the changes made. Give the original maintainers and contributors appropriate credit. Only reuse material where the applicable license and its conditions permit the intended use.
+
 ## Before the v1.0 release
 
 - Confirm which Plume source files or code sections, if any, were actually copied or adapted, and record the upstream version / commit.

@@ -17,6 +17,12 @@ class WallpaperRenderer(context: Context) : FrameLayout(context) {
     private val poster = ImageView(context).apply {
         scaleType = ImageView.ScaleType.CENTER_CROP
         contentDescription = "Wallpaper"
+        // Never expose an empty black hero while the first-run wallpaper loads
+        // or when the network is unavailable.
+        background = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+            intArrayOf(0xFF18283B.toInt(), 0xFF263B52.toInt(), 0xFF101722.toInt())
+        )
     }
     private val video = VideoView(context).apply {
         visibility = View.GONE
@@ -59,6 +65,8 @@ class WallpaperRenderer(context: Context) : FrameLayout(context) {
         addView(video, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         video.setOnPreparedListener { player ->
             player.isLooping = true
+            // Ambient wallpapers must never start TV audio unexpectedly.
+            player.setVolume(0f, 0f)
             prepared = true
             if (animationAllowed && surfaceVisible && launcherStarted && !released) {
                 video.visibility = View.VISIBLE
