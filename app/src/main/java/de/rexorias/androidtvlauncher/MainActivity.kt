@@ -1076,11 +1076,15 @@ class MainActivity : Activity() {
             GlassStyle.CLEAR -> 0x00FFFFFF
             GlassStyle.FROSTED -> 0xFFEAF4FF.toInt()
             GlassStyle.CRYSTAL -> 0x00FFFFFF
+            GlassStyle.AURORA -> 0x0018D6C5
+            GlassStyle.SMOKE -> 0x00D6DCE5
         }
         val second = when (style) {
             GlassStyle.CLEAR -> 0x00DDEBFA
             GlassStyle.FROSTED -> 0x00AFC5D9
             GlassStyle.CRYSTAL -> 0x00C7E7FF
+            GlassStyle.AURORA -> 0x006C83FF
+            GlassStyle.SMOKE -> 0x005B6472
         }
         val colors = intArrayOf(
             (fillAlpha shl 24) or (first and 0x00FFFFFF),
@@ -1364,11 +1368,15 @@ class MainActivity : Activity() {
             GlassStyle.CLEAR -> 0x00FFFFFF
             GlassStyle.FROSTED -> 0x00EAF4FF
             GlassStyle.CRYSTAL -> 0x00D9F0FF
+            GlassStyle.AURORA -> 0x0078F0D8
+            GlassStyle.SMOKE -> 0x00D6DCE5
         }
         val bottomColor = when (style) {
             GlassStyle.CLEAR -> 0x00DDEBFA
             GlassStyle.FROSTED -> 0x002B4358
             GlassStyle.CRYSTAL -> 0x004C7694
+            GlassStyle.AURORA -> 0x003D4A91
+            GlassStyle.SMOKE -> 0x003B4350
         }
         return android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
