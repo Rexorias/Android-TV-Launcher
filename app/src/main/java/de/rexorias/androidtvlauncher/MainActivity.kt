@@ -374,7 +374,23 @@ class MainActivity : Activity() {
             inSampleSize = sample
             inPreferredConfig = Bitmap.Config.ARGB_8888
         }
-        return runCatching { android.graphics.BitmapFactory.decodeFile(file.absolutePath, options) }.getOrNull()
+        val decoded = runCatching {
+            android.graphics.BitmapFactory.decodeFile(file.absolutePath, options)
+        }.getOrNull() ?: return null
+        val orientation = runCatching {
+            androidx.exifinterface.media.ExifInterface(file.absolutePath)
+        }.getOrNull() ?: return decoded
+        val rotation = orientation.rotationDegrees
+        val flipped = orientation.isFlipped
+        if (rotation == 0 && !flipped) return decoded
+        val matrix = android.graphics.Matrix().apply {
+            if (flipped) postScale(-1f, 1f)
+            if (rotation != 0) postRotate(rotation.toFloat())
+        }
+        return runCatching {
+            Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, matrix, true)
+                .also { if (it !== decoded) decoded.recycle() }
+        }.getOrElse { decoded }
     }
 
     private fun chooseWallpaperSource() {
