@@ -55,7 +55,9 @@ class WallpaperLibrary(context: Context) {
 
     fun availableSources(): List<WallpaperSource> = listOf(
         WallpaperSource("nasa", "NASA Bildarchiv", "James-Webb-, Hubble-, Erde- und Weltraummotive in hoher Auflösung"),
-        WallpaperSource("commons", "Wikimedia Commons", "Freie Fotos, Landschaften und Kunst aus Commons"),
+        WallpaperSource("commons", "Wikimedia Commons", "Freie Fotos und ausgewählte Motive aus Commons"),
+        WallpaperSource("commons_aquarium", "Aquarium & Unterwasser", "Aquarium- und Unterwasserfotografie mit Einzelbild-Lizenzangaben"),
+        WallpaperSource("commons_fireplace", "Kamin & Feuer", "Kamin- und Feuerfotografie mit Einzelbild-Lizenzangaben"),
         WallpaperSource("museum_open", "Museum Open Access", "Kuratierte gemeinfreie Kunstwerke aus offenen Museumssammlungen"),
         WallpaperSource("animated_cc0", "Ambient Studio · CC0", "Animierte 1080p-Loops aus Natur, Weltraum, Abstrakt, Anime und Gaming")
     )
@@ -66,6 +68,12 @@ class WallpaperLibrary(context: Context) {
                 val wallpapers = when (sourceId) {
                     "nasa" -> loadNasaCatalog()
                     "commons" -> loadCommonsCatalog()
+                    "commons_aquarium" -> loadCommonsCategoryCatalog(
+                        "Category:Underwater photographs of aquaria", "Aquarium & Unterwasser"
+                    )
+                    "commons_fireplace" -> loadCommonsCategoryCatalog(
+                        "Category:Fireplaces with fire", "Kamin & Feuer"
+                    )
                     "museum_open" -> loadMuseumCatalog()
                     "animated_cc0" -> loadAnimatedCatalog()
                     else -> throw IllegalArgumentException("Unbekannte Bildquelle")
@@ -218,6 +226,60 @@ class WallpaperLibrary(context: Context) {
                 height = entry.optInt("height", 0)
             )
         }
+        return wallpapers
+    }
+
+    /**
+     * Category-backed Commons galleries for real photographic subjects.
+     * Each file keeps its own author and license metadata; no blanket license
+     * is inferred for the category as a whole.
+     */
+    private fun loadCommonsCategoryCatalog(categoryTitle: String, displayCategory: String): List<Wallpaper> {
+        val query = Uri.parse("https://commons.wikimedia.org/w/api.php").buildUpon()
+            .appendQueryParameter("action", "query")
+            .appendQueryParameter("generator", "categorymembers")
+            .appendQueryParameter("gcmtitle", categoryTitle)
+            .appendQueryParameter("gcmtype", "file")
+            .appendQueryParameter("gcmlimit", "50")
+            .appendQueryParameter("prop", "imageinfo")
+            .appendQueryParameter("iiprop", "url|extmetadata|size|mime")
+            .appendQueryParameter("iiurlwidth", "960")
+            .appendQueryParameter("format", "json")
+            .build().toString()
+        val json = JSONObject(readUrl(query))
+        val pages = json.optJSONObject("query")?.optJSONObject("pages")
+            ?: return emptyList()
+        val wallpapers = mutableListOf<Wallpaper>()
+        val keys = pages.keys()
+        while (keys.hasNext()) {
+            val page = pages.getJSONObject(keys.next())
+            val info = page.optJSONArray("imageinfo")?.optJSONObject(0) ?: continue
+            val mime = info.optString("mime").lowercase()
+            if (mime !in setOf("image/jpeg", "image/png", "image/webp")) continue
+            val metadata = info.optJSONObject("extmetadata")
+            val title = page.optString("title", "Bild").removePrefix("File:")
+            val artist = metadata?.optJSONObject("Artist")?.optString("value")
+                ?.let(::stripHtml)?.take(180).orEmpty().ifBlank { "Urheberangabe auf Commons" }
+            val license = metadata?.optJSONObject("LicenseShortName")?.optString("value")
+                .orEmpty().ifBlank { "Lizenz auf Commons prüfen" }
+            val licenseUrl = metadata?.optJSONObject("LicenseUrl")?.optString("value").orEmpty()
+            val preview = info.optString("thumburl").ifBlank { info.optString("url") }
+            val original = info.optString("url")
+            if (preview.isBlank() || original.isBlank() || licenseUrl.isBlank()) continue
+            wallpapers += Wallpaper(
+                title = title,
+                thumbnailUrl = preview,
+                imageUrl = original,
+                artist = artist,
+                license = license,
+                licenseUrl = licenseUrl,
+                sourceName = "Wikimedia Commons",
+                category = displayCategory,
+                width = info.optInt("width", 0),
+                height = info.optInt("height", 0)
+            )
+        }
+        if (wallpapers.isEmpty()) throw IllegalStateException("In dieser Commons-Kategorie wurden keine passend lizenzierten Bilder gefunden.")
         return wallpapers
     }
 
