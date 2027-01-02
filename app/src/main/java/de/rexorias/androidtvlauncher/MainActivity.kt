@@ -96,6 +96,13 @@ class MainActivity : Activity() {
             if (controlCenterOpen) closeControlCenter() else openControlCenter()
             return true
         }
+        // Let SeekBar consume left/right itself. Intercepting these keys here
+        // prevents Android TV's focused slider from changing its value.
+        if (controlCenterOpen && currentFocus is SeekBar &&
+            (event.keyCode == KeyEvent.KEYCODE_DPAD_LEFT || event.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT)
+        ) {
+            return super.dispatchKeyEvent(event)
+        }
         if (controlCenterOpen && event.action == KeyEvent.ACTION_DOWN) {
             val direction = when (event.keyCode) {
                 KeyEvent.KEYCODE_DPAD_LEFT -> View.FOCUS_LEFT
@@ -140,7 +147,7 @@ class MainActivity : Activity() {
         val topBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.END or Gravity.CENTER_VERTICAL
-            setPadding(0, 0, 0, 0)
+            setPadding(dp(24), 0, dp(24), 0)
             background = null
             elevation = 0f
         }
@@ -213,7 +220,7 @@ class MainActivity : Activity() {
         val screenWidth = resources.displayMetrics.widthPixels
         val rowHorizontalPadding = dp(25) // 5dp left + 20dp right
         val tileGap = dp(12)
-        val availableRowWidth = (screenWidth - rowHorizontalPadding).coerceAtLeast(dp(1))
+        val availableRowWidth = (screenWidth - dp(48) - rowHorizontalPadding).coerceAtLeast(dp(1))
         val tileWidth = ((availableRowWidth - tileGap * (appColumns - 1)) / appColumns).coerceAtLeast(dp(1))
         val iconSize = (tileWidth * 0.70f).toInt().coerceAtMost((tileWidth - dp(24)).coerceAtLeast(dp(48)))
         val tileHeight = iconSize + dp(24)
@@ -591,12 +598,11 @@ class MainActivity : Activity() {
                 }
                 profilePrefs.edit().putString("custom_glass_style", next.name).putString("preset", PerformancePreset.CUSTOM.name).apply()
                 currentPreset = PerformancePreset.CUSTOM
+                refreshGlassSurfaces()
                 text = "Glasstil: ${next.name} · Stil wechseln"
             }
         }
         panel.addView(glassStyleButton, LinearLayout.LayoutParams(-1, dp(44)).apply { topMargin = dp(5) })
-        val choose = TextView(this).apply { text = "Animierten Hintergrund auswählen"; gravity = Gravity.CENTER; setTextColor(0xFFF4F7FA.toInt()); background = focusTileBackground(); isFocusable = true; setPadding(dp(8), dp(10), dp(8), dp(10)); setOnClickListener { openAnimationPicker() } }
-        panel.addView(choose, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(8) })
     }
 
     private val deviceCapabilities by lazy { DeviceCapabilities.detect(this) }
@@ -659,7 +665,6 @@ class MainActivity : Activity() {
         addHiddenAppsSection(panel)
         addAppGridSection(panel)
         addSleepTimerSection(panel)
-        addSonySleepTimerSection(panel)
         addWallpaperPerformanceSection(panel)
         addControlAction(panel, "Alle Einstellungen", "Systemeinstellungen des Fernsehers öffnen", Settings.ACTION_SETTINGS)
         panel.addView(TextView(this).apply {
@@ -758,7 +763,6 @@ class MainActivity : Activity() {
         val settings = listOf(
             Triple("Anzeige", "Bildschirm- und Anzeigeeinstellungen", Settings.ACTION_DISPLAY_SETTINGS),
             Triple("Hintergrundbild", "Hintergründe und Ambient Studio", "launcher.wallpaper"),
-            Triple("Sleep-Timer", "Schnell starten oder Laufzeit ändern", "launcher.sleep_cycle")
         )
         settings.forEach { entry ->
             val row = LinearLayout(this).apply {
