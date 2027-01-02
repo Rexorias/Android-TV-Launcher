@@ -590,6 +590,51 @@ class MainActivity : Activity() {
     private fun withAlpha(color: Int, amount: Float): Int =
         (color and 0x00FFFFFF) or ((amount.coerceIn(0f, 1f) * 255).toInt() shl 24)
 
+    private fun addGlassStyleSection(panel: LinearLayout) {
+        panel.addView(TextView(this).apply {
+            text = "GLASSTIL"
+            textSize = 10.5f
+            letterSpacing = 0.15f
+            setTextColor(0xFF91A6BA.toInt())
+            setPadding(0, dp(18), 0, dp(8))
+        })
+        val styles = listOf(
+            GlassStyle.CLEAR to "Clear",
+            GlassStyle.FROSTED to "Steel",
+            GlassStyle.CRYSTAL to "Crystal",
+            GlassStyle.AURORA to "Aurora",
+            GlassStyle.SMOKE to "Smoke"
+        )
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        styles.forEach { (style, label) ->
+            val tile = TextView(this).apply {
+                text = label
+                textSize = 11.5f
+                gravity = Gravity.CENTER
+                setTextColor(0xFFF1F5FA.toInt())
+                background = controlSurfaceBackground(glassStyle() == style)
+                isFocusable = true
+                isClickable = true
+                setPadding(dp(4), dp(12), dp(4), dp(12))
+                setOnFocusChangeListener { view, focused -> applyGlassFocus(view, focused) }
+                setOnClickListener {
+                    profilePrefs.edit().putString("glass_style", style.name).apply()
+                    refreshGlassSurfaces()
+                    row.childrenSnapshot().forEachIndexed { index, child ->
+                        child.background = controlSurfaceBackground(styles[index].first == style)
+                    }
+                }
+            }
+            row.addView(tile, LinearLayout.LayoutParams(0, dp(48), 1f).apply {
+                if (row.childCount > 0) marginStart = dp(5)
+            })
+        }
+        panel.addView(row, LinearLayout.LayoutParams(-1, dp(50)))
+    }
+
     private fun addBackgroundColorSection(panel: LinearLayout) {
         panel.addView(TextView(this).apply {
             text = "HINTERGRUNDFARBE"
@@ -658,6 +703,7 @@ class MainActivity : Activity() {
         })
         addHiddenAppsSection(panel)
         addBackgroundColorSection(panel)
+        addGlassStyleSection(panel)
         addControlAction(panel, "Alle Einstellungen", "Systemeinstellungen des Fernsehers öffnen", Settings.ACTION_SETTINGS)
         panel.addView(TextView(this).apply {
             text = "Systemaktionen hängen von den Funktionen des Fernsehers ab."
@@ -939,14 +985,11 @@ class MainActivity : Activity() {
         controlScrim.alpha = 0f
         controlScrim.visibility = View.VISIBLE
         controlScroll.visibility = View.VISIBLE
-        val animated = effects().controlCenterAnimation
-        controlScroll.alpha = if (animated) 0f else 1f
-        controlScroll.translationX = if (animated) dp(52).toFloat() else 0f
-        if (animated) {
-            controlScrim.animate().alpha(1f).setDuration(220L).start()
-            controlScroll.animate().alpha(1f).translationX(0f)
-                .setDuration(260L).setInterpolator(android.view.animation.DecelerateInterpolator()).start()
-        }
+        controlScroll.alpha = 0f
+        controlScroll.translationX = dp(52).toFloat()
+        controlScrim.animate().alpha(1f).setDuration(220L).start()
+        controlScroll.animate().alpha(1f).translationX(0f)
+            .setDuration(260L).setInterpolator(android.view.animation.DecelerateInterpolator()).start()
         controlScroll.post {
             firstFocusableDescendant(controlPanel)?.requestFocus() ?: controlPanel.requestFocus()
         }
@@ -955,22 +998,16 @@ class MainActivity : Activity() {
     private fun closeControlCenter() {
         if (!controlCenterOpen) return
         controlCenterOpen = false
-        if (effects().controlCenterAnimation) {
-            controlScroll.animate().alpha(0f).translationX(dp(44).toFloat())
-                .setDuration(170L).withEndAction {
-                    controlScroll.visibility = View.GONE
-                    controlScroll.alpha = 1f
-                    controlScroll.translationX = 0f
-                    controlScrim.visibility = View.GONE
-                    controlScrim.alpha = 1f
-                    restoreControlCenterFocus()
-                }.start()
-            controlScrim.animate().alpha(0f).setDuration(170L).start()
-        } else {
-            controlScroll.visibility = View.GONE
-            controlScrim.visibility = View.GONE
-            restoreControlCenterFocus()
-        }
+        controlScroll.animate().alpha(0f).translationX(dp(44).toFloat())
+            .setDuration(170L).withEndAction {
+                controlScroll.visibility = View.GONE
+                controlScroll.alpha = 1f
+                controlScroll.translationX = 0f
+                controlScrim.visibility = View.GONE
+                controlScrim.alpha = 1f
+                restoreControlCenterFocus()
+            }.start()
+        controlScrim.animate().alpha(0f).setDuration(170L).start()
     }
 
     private fun restoreControlCenterFocus() {
@@ -990,22 +1027,9 @@ class MainActivity : Activity() {
         return null
     }
 
-    private fun effects(): LauncherEffects = LauncherEffects.forPreset(PerformancePreset.MEDIUM)
-
     private fun animateAppFocus(view: View, focused: Boolean) {
         view.background = appTileBackground(focused)
-        val shadowsEnabled = true
         view.animate().cancel()
-        if (!effects().appTransitions) {
-            view.alpha = 1f
-            view.scaleX = 1f
-            view.scaleY = 1f
-            view.translationX = 0f
-            view.translationY = 0f
-            view.translationZ = 0f
-            view.elevation = if (focused && shadowsEnabled) dp(8).toFloat() else 0f
-            return
-        }
         view.animate()
             .alpha(1f)
             .scaleX(if (focused) 1.055f else 1f)
@@ -1016,21 +1040,22 @@ class MainActivity : Activity() {
             .setInterpolator(android.view.animation.DecelerateInterpolator())
             .withLayer()
             .start()
-        view.elevation = if (focused && shadowsEnabled) dp(8).toFloat() else 0f
+        view.elevation = if (focused) dp(8).toFloat() else 0f
     }
 
     private fun applyGlassFocus(view: View, focused: Boolean) {
         view.background = controlSurfaceBackground(focused)
-        val shadowsEnabled = currentPreset != PerformancePreset.CUSTOM || customProfile().shadows
-        view.elevation = if (focused && shadowsEnabled) dp(9).toFloat() else 0f
+        view.elevation = if (focused) dp(9).toFloat() else 0f
         // Keep tile geometry stable while navigating with the remote.
         view.scaleX = 1f
         view.scaleY = 1f
     }
 
-    private fun glassStrength(): Int = 0
+    private fun glassStrength(): Int = 35
 
-    private fun glassStyle(): GlassStyle = GlassStyle.FROSTED
+    private fun glassStyle(): GlassStyle = runCatching {
+        GlassStyle.valueOf(profilePrefs.getString("glass_style", "CLEAR") ?: "CLEAR")
+    }.getOrDefault(GlassStyle.CLEAR)
 
     private fun controlSurfaceBackground(focused: Boolean): android.graphics.drawable.Drawable {
         val strength = glassStrength()
