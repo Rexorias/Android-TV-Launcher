@@ -845,7 +845,6 @@ class MainActivity : Activity() {
             Triple("◉", "Bluetooth", Settings.ACTION_BLUETOOTH_SETTINGS),
             Triple("▣", "Bild", Settings.ACTION_DISPLAY_SETTINGS),
             Triple("▧", "Hintergrund", "launcher.wallpaper"),
-            Triple("♫", "Audio", "launcher.audio_output")
         )
         val quickGrid = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -1182,36 +1181,6 @@ class MainActivity : Activity() {
         panel.addView(configure, LinearLayout.LayoutParams(-1, dp(48)))
     }
 
-    private fun openSonyAudioOutput() {
-        val ip = sonyPrefs.getString("ip", "").orEmpty()
-        val psk = sonyPrefs.getString("psk", "").orEmpty()
-        if (ip.isBlank() || psk.isBlank()) {
-            Toast.makeText(this, "Bitte zuerst die Sony-Verbindung im Kontrollzentrum einrichten.", Toast.LENGTH_LONG).show()
-            return
-        }
-        Toast.makeText(this, "Sony-Audio-Menü wird geöffnet …", Toast.LENGTH_SHORT).show()
-        Thread {
-            try {
-                val client = SonyBraviaClient(ip, psk)
-                val code = sonyPrefs.getString("action_menu_code", null)?.takeIf { it.isNotBlank() }
-                    ?: client.getRemoteControllerInfo().actionMenuCode?.also {
-                        sonyPrefs.edit().putString("action_menu_code", it).apply()
-                    }
-                    ?: throw IllegalStateException("Der Fernseher meldet keinen ActionMenu-/QuickSettings-Befehl.")
-                client.sendIrcc(code)
-                runOnUiThread {
-                    closeControlCenter()
-                    Toast.makeText(this, "Sony Quick Settings geöffnet. Dort Audioausgabe bzw. Lautsprecher auswählen.", Toast.LENGTH_LONG).show()
-                }
-            } catch (error: Exception) {
-                runOnUiThread {
-                    val detail = error.localizedMessage ?: "Sony-Befehl nicht verfügbar"
-                    Toast.makeText(this, "Audio-Menü konnte nicht geöffnet werden: $detail", Toast.LENGTH_LONG).show()
-                }
-            }
-        }.start()
-    }
-
     private fun showSonyConnectionDialog(status: TextView) {
         val form = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -1323,10 +1292,6 @@ class MainActivity : Activity() {
     }
 
     private fun openSystemSettings(action: String) {
-        if (action == "launcher.audio_output") {
-            openSonyAudioOutput()
-            return
-        }
         if (action == "launcher.wallpaper") {
             chooseWallpaperSource()
             closeControlCenter()
