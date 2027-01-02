@@ -54,6 +54,9 @@ class MainActivity : Activity() {
     private var activeMediaController: MediaController? = null
     private var mediaSessionStatus: TextView? = null
     private var mediaSessionTitle: TextView? = null
+    private var mediaPreviousButton: TextView? = null
+    private var mediaToggleButton: TextView? = null
+    private var mediaNextButton: TextView? = null
     private val timerHandler = Handler(Looper.getMainLooper())
     private var sleepStatus: TextView? = null
     private var sleepQuickIndex = -1
@@ -1136,22 +1139,36 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
         }
-        listOf("⏮" to { activeMediaController?.transportControls?.skipToPrevious() },
-            "▶ / ⏸" to { toggleActiveMediaPlayback() },
-            "⏭" to { activeMediaController?.transportControls?.skipToNext() }).forEach { (label, action) ->
-            val button = TextView(this).apply {
+        fun createMediaButton(label: String, action: () -> Unit): TextView =
+            TextView(this).apply {
                 text = label
                 textSize = 14f
                 gravity = Gravity.CENTER
                 setTextColor(0xFFF4F7FA.toInt())
                 background = focusTileBackground()
-                isFocusable = true
+                isFocusable = false
                 isClickable = true
+                isEnabled = false
+                alpha = 0.35f
                 setOnFocusChangeListener { view, focused -> applyGlassFocus(view, focused) }
-                setOnClickListener { action(); refreshActiveMediaSession() }
+                setOnClickListener {
+                    if (isEnabled) {
+                        action()
+                        refreshActiveMediaSession()
+                    }
+                }
             }
+        mediaPreviousButton = createMediaButton("⏮") {
+            activeMediaController?.transportControls?.skipToPrevious()
+        }
+        mediaToggleButton = createMediaButton("▶ / ⏸") { toggleActiveMediaPlayback() }
+        mediaNextButton = createMediaButton("⏭") {
+            activeMediaController?.transportControls?.skipToNext()
+        }
+        listOf(mediaPreviousButton, mediaToggleButton, mediaNextButton).forEach { button ->
             controls.addView(button, LinearLayout.LayoutParams(0, dp(44), 1f).apply {
-                marginStart = dp(3); marginEnd = dp(3)
+                marginStart = dp(3)
+                marginEnd = dp(3)
             })
         }
         panel.addView(controls, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(6) })
@@ -1167,20 +1184,19 @@ class MainActivity : Activity() {
     private fun refreshActiveMediaSession() {
         val access = hasMediaNotificationAccess()
         mediaSessionStatus?.text = if (access) {
-            "Systemzugriff ist freigegeben. Es werden nur aktive Mediensitzungen angezeigt."
+            "Systemzugriff freigegeben. Es werden aktive Mediensitzungen abgefragt."
         } else {
-            "Optional: Android benötigt Benachrichtigungszugriff, um aktive Mediensitzungen zu erkennen. Ohne Freigabe bleibt die Funktion aus."
-        }
-        (mediaSessionStatus?.parent as? ViewGroup)?.let { group ->
-            (0 until group.childCount).map { group.getChildAt(it) }
-                .filterIsInstance<TextView>().firstOrNull { it.text == "Benachrichtigungszugriff erlauben" }
-                ?.let { it.text = if (access) "Systemzugriff verwalten" else "Benachrichtigungszugriff erlauben" }
+            "Optionaler Android-Zugriff nötig, um aktive Mediensitzungen zu erkennen. Ohne Freigabe bleibt die Steuerung deaktiviert."
         }
         val controller = if (access) runCatching {
             getSystemService(MediaSessionManager::class.java)
                 ?.getActiveSessions(ComponentName(this, MediaSessionAccessService::class.java))
-                ?.firstOrNull { it.playbackState?.state == android.media.session.PlaybackState.STATE_PLAYING ||
-                    it.playbackState?.state == android.media.session.PlaybackState.STATE_PAUSED }
+                ?.firstOrNull { session ->
+                    val state = session.playbackState?.state
+                    state == android.media.session.PlaybackState.STATE_PLAYING ||
+                        state == android.media.session.PlaybackState.STATE_PAUSED ||
+                        state == android.media.session.PlaybackState.STATE_BUFFERING
+                }
         }.getOrNull() else null
         activeMediaController = controller
         val metadata = controller?.metadata
@@ -1189,19 +1205,44 @@ class MainActivity : Activity() {
         val artist = metadata?.getString(android.media.MediaMetadata.METADATA_KEY_ARTIST)
             ?: metadata?.getString(android.media.MediaMetadata.METADATA_KEY_ALBUM_ARTIST)
         mediaSessionTitle?.text = when {
+            !access -> "Medienerkennung nicht freigegeben."
             controller == null -> "Kein aktiver Mediaplayer erkannt."
             !title.isNullOrBlank() -> listOfNotNull(title, artist?.takeIf { it.isNotBlank() }).joinToString(" · ")
             else -> controller.packageName
         }
+        val actions = controller?.playbackState?.actions ?: 0L
+        fun setAvailable(button: TextView?, supported: Boolean) {
+            button?.apply {
+                visibility = if (supported) View.VISIBLE else View.GONE
+                isEnabled = supported
+                isFocusable = supported
+                alpha = if (supported) 1f else 0.35f
+            }
+        }
+        setAvailable(mediaPreviousButton,
+            actions and android.media.session.PlaybackState.ACTION_SKIP_TO_PREVIOUS != 0L)
+        setAvailable(mediaNextButton,
+            actions and android.media.session.PlaybackState.ACTION_SKIP_TO_NEXT != 0L)
+        setAvailable(mediaToggleButton,
+            actions and (android.media.session.PlaybackState.ACTION_PLAY or
+                android.media.session.PlaybackState.ACTION_PAUSE or
+                android.media.session.PlaybackState.ACTION_PLAY_PAUSE) != 0L)
     }
 
     private fun toggleActiveMediaPlayback() {
         val controller = activeMediaController ?: return
-        when (controller.playbackState?.state) {
-            android.media.session.PlaybackState.STATE_PLAYING -> controller.transportControls.pause()
-            android.media.session.PlaybackState.STATE_PAUSED,
-            android.media.session.PlaybackState.STATE_STOPPED -> controller.transportControls.play()
-            else -> Toast.makeText(this, "Für diese App ist keine Wiedergabesteuerung verfügbar.", Toast.LENGTH_SHORT).show()
+        val state = controller.playbackState?.state
+        val actions = controller.playbackState?.actions ?: 0L
+        when {
+            state == android.media.session.PlaybackState.STATE_PLAYING &&
+                actions and android.media.session.PlaybackState.ACTION_PAUSE != 0L ->
+                controller.transportControls.pause()
+            state != android.media.session.PlaybackState.STATE_PLAYING &&
+                actions and android.media.session.PlaybackState.ACTION_PLAY != 0L ->
+                controller.transportControls.play()
+            actions and android.media.session.PlaybackState.ACTION_PLAY_PAUSE != 0L ->
+                controller.transportControls.play()
+            else -> Toast.makeText(this, "Diese App bietet keine passende Wiedergabeaktion an.", Toast.LENGTH_SHORT).show()
         }
     }
 
