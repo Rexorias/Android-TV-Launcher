@@ -124,7 +124,7 @@ Dokumentierte Ansätze:
 - [ ] Fokusverhalten: dezentes Anheben/Skalieren, Schatten, Lichtkante und Animation; kein Clipping.
 - [ ] Gradient und korrekte Bildschärfe wiederherstellen.
 - [ ] D-pad-Fokusreihenfolge und OK-/Long-press-Verhalten vollständig testen (gebündelter Abschlusstest am Ende).
-- [ ] **Nach Abschluss der bereits laufenden CI-, Fernbedienungs- und Bannerprüfungen:** Long-press-Menü korrigieren. Die getrennten Einträge „Nach oben verschieben“ und „Nach unten verschieben“ entfallen; ein einzelner Menüpunkt „Verschieben“ bleibt.
+- [ ] **Nach Abschluss der laufenden Code-/CI-Prüfungen (sämtliche Fernbedienungs- und Bannerprüfungen am Sony erfolgen gesammelt im finalen Abschlusstest):** Long-press-Menü korrigieren. Die getrennten Einträge „Nach oben verschieben“ und „Nach unten verschieben“ entfallen; ein einzelner Menüpunkt „Verschieben“ bleibt.
 - [ ] Verschiebemodus per D-pad: App frei durch das Raster navigieren, Position mit OK bestätigen, mit Zurück abbrechen.
 - [ ] Beim Verschieben Apps automatisch nachrücken lassen; Reihenfolge dauerhaft speichern und nach Neustart wiederherstellen.
 - [ ] Verschieben auf dem Sony XR-65X94J testen, einschließlich Rastergrenzen, Zeilenwechsel und Abbruch ohne unbeabsichtigte Änderung.
@@ -181,10 +181,17 @@ Erste Umsetzung auf `beta-0.7-development`:
 - [x] Wallpaper-Renderer aus dem nur 380-dp-hohen Hero-Bereich herausgelöst und als vollflächige Hintergrundebene direkt unter die Launcher-Oberfläche gelegt.
 - [x] Wallpaper bleibt mit `CENTER_CROP` proportional, wird nicht verzerrt; das 16:9-TV-Panel erhält damit eine bildschirmfüllende Darstellung statt eines stark beschnittenen Panorama-Ausschnitts im schmalen Hero-Fenster.
 - [x] Dezenter, bildschirmweiter Verlauf über dem Wallpaper verbessert die Lesbarkeit der darüberliegenden App- und Textbereiche.
-- [ ] Build/Compile-Prüfung.
-- [ ] Insets, Crop und Bildwirkung werden wie vereinbart erst im gemeinsamen Sony-Abschlusstest geprüft.
+- [x] Handyimport überträgt die ausgewählte Originaldatei direkt; kein Canvas-Zuschnitt und keine JPEG-Neukomprimierung im Browser mehr.
+- [x] JPEG, PNG und WebP werden anhand des tatsächlichen Bildformats gespeichert; Server prüft Bildheader und Größenlimit vor dem Speichern.
+- [x] Persönliche Fotos werden für die Anzeige mit begrenzter Bitmap-Auflösung dekodiert, damit große Handyoriginale nicht vollständig in den TV-RAM geladen werden müssen. Die Originaldatei bleibt unverändert gespeichert.
+- [ ] Build/Compile-Prüfung der Import- und Decode-Änderungen.
+- [ ] Insets, Crop, Orientierung und Bildwirkung werden wie vereinbart erst im gemeinsamen Sony-Abschlusstest geprüft.
 
-Code-Commit: `14536f90ebc2fcf7d1dbbc56cb3f9b5f4122c801`.
+Code-Commits:
+- Vollbild-Hintergrund: `14536f90ebc2fcf7d1dbbc56cb3f9b5f4122c801`.
+- Originalimport: `d441cbe67e1065c6713fd56f4a4d0acf9fbc43c4`.
+- Speicherbewusstes Dekodieren: `0e3b0735721982e79a1d775b4682c76c6eb35736`.
+- Build für den Originalimport läuft in GitHub Actions (Run #234); der zweite Commit ist im selben Push-Workflow enthalten, Ergebnis noch ausstehend.
 
 - [ ] Hintergrund edge-to-edge über den vorgesehenen Bildschirmbereich.
 - [ ] Seitenverhältnis erhalten; keine Verzerrung.
