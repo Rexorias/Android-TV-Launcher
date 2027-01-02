@@ -953,20 +953,20 @@ class MainActivity : Activity() {
             setTextColor(0xFFF4F7FA.toInt())
         }
         val slider = SeekBar(this).apply {
-            max = 4 // values 2 through 6
-            progress = (profilePrefs.getInt("app_columns", 5).coerceIn(2, 6) - 2)
+            max = 1 // approved layouts: four or five columns
+            progress = profilePrefs.getInt("app_columns", 5).coerceIn(4, 5) - 4
             isFocusable = true
             contentDescription = "Apps pro Reihe"
         }
         fun refreshColumns(value: Int) {
-            val safeValue = value.coerceIn(2, 6)
+            val safeValue = value.coerceIn(4, 5)
             columnsButton.text = "Apps pro Reihe: $safeValue   ▾"
             valueLabel.text = "$safeValue Apps pro Reihe"
         }
-        refreshColumns(slider.progress + 2)
+        refreshColumns(slider.progress + 4)
         slider.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                val columns = progress + 2
+                val columns = progress + 4
                 refreshColumns(columns)
                 if (fromUser) {
                     profilePrefs.edit().putInt("app_columns", columns).putInt("app_page", 0).apply()
