@@ -57,7 +57,6 @@ class WallpaperLibrary(context: Context) {
         WallpaperSource("nasa", "NASA Bildarchiv", "James-Webb-, Hubble-, Erde- und Weltraummotive in hoher Auflösung"),
         WallpaperSource("commons", "Wikimedia Commons", "Freie Fotos und ausgewählte Motive aus Commons"),
         WallpaperSource("commons_aquarium", "Aquarium & Unterwasser", "Aquarium- und Unterwasserfotografie mit Einzelbild-Lizenzangaben"),
-        WallpaperSource("commons_fireplace", "Kamin & Feuer", "Kamin- und Feuerfotografie mit Einzelbild-Lizenzangaben"),
         WallpaperSource("commons_landscape", "Natur & Landschaft", "Qualitätsgeprüfte Landschaftsfotografie mit Einzelbild-Lizenzangaben"),
         WallpaperSource("commons_city", "Städte & Skylines", "Stadtansichten und Skylines mit Einzelbild-Lizenzangaben"),
         WallpaperSource("museum_open", "Museum Open Access", "Kuratierte gemeinfreie Kunstwerke aus offenen Museumssammlungen"),
@@ -72,9 +71,6 @@ class WallpaperLibrary(context: Context) {
                     "commons" -> loadCommonsCatalog()
                     "commons_aquarium" -> loadCommonsCategoryCatalog(
                         "Category:Underwater photographs of aquaria", "Aquarium & Unterwasser"
-                    )
-                    "commons_fireplace" -> loadCommonsCategoryCatalog(
-                        "Category:Fireplaces with fire", "Kamin & Feuer"
                     )
                     "commons_landscape" -> loadCommonsCategoryCatalog(
                         "Category:Quality images of landscapes", "Natur & Landschaft"
@@ -134,21 +130,27 @@ class WallpaperLibrary(context: Context) {
                 val manifestUrl = "https://images-api.nasa.gov/asset/$nasaId"
                 val manifest = runCatching { JSONObject(readUrl(manifestUrl)) }.getOrNull()
                 val files = manifest?.optJSONObject("collection")?.optJSONArray("items")
-                var original = ""
+                val imageCandidates = mutableListOf<String>()
                 if (files != null) {
                     for (fileIndex in 0 until files.length()) {
                         val href = files.optJSONObject(fileIndex)?.optString("href").orEmpty()
                         val lower = href.lowercase()
-                        if ((lower.endsWith(".jpg") || lower.endsWith(".jpeg") || lower.endsWith(".png")) &&
-                            (lower.contains("~orig.") || lower.contains("~large."))) {
-                            original = href
-                            if (lower.contains("~orig.")) break
+                        if (lower.substringBefore("?").endsWith(".jpg") ||
+                            lower.substringBefore("?").endsWith(".jpeg") ||
+                            lower.substringBefore("?").endsWith(".png") ||
+                            lower.substringBefore("?").endsWith(".webp")) {
+                            imageCandidates += href
                         }
                     }
                 }
-                if (original.isBlank()) {
-                    original = "https://images-assets.nasa.gov/image/$nasaId/$nasaId~orig.jpg"
-                }
+                // NASA asset manifests can use different file names and formats.
+                // Prefer the original, then a large rendition, then the first
+                // supported image actually returned by the manifest. Never
+                // fabricate an asset URL from the NASA ID.
+                val original = imageCandidates.firstOrNull { it.substringBefore("?").lowercase().contains("~orig.") }
+                    ?: imageCandidates.firstOrNull { it.substringBefore("?").lowercase().contains("~large.") }
+                    ?: imageCandidates.firstOrNull()
+                    ?: continue
                 val photographer = data.optString("photographer").ifBlank {
                     data.optString("center").ifBlank { "NASA" }
                 }
