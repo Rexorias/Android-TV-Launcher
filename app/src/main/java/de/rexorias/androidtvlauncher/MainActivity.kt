@@ -127,9 +127,11 @@ class MainActivity : Activity() {
     }
 
     private fun renderHome() {
-        val root = FrameLayout(this)
+        val root = FrameLayout(this).apply { clipChildren = false; clipToPadding = false }
         root.setBackgroundColor(0xFF10151D.toInt())
         val content = LinearLayout(this).apply {
+            clipChildren = false
+            clipToPadding = false
             orientation = LinearLayout.VERTICAL
             setPadding(dp(24), 0, dp(24), dp(24))
             setBackgroundColor(android.graphics.Color.TRANSPARENT)
@@ -240,6 +242,8 @@ class MainActivity : Activity() {
         })
         appRows.forEach { rowApps ->
             val row = LinearLayout(this).apply {
+                clipChildren = false
+                clipToPadding = false
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(5), dp(10), dp(20), dp(10))
