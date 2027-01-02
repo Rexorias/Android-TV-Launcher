@@ -1404,10 +1404,9 @@ class MainActivity : Activity() {
                     }
                     val poster = ImageView(this).apply {
                         scaleType = ImageView.ScaleType.CENTER_CROP
-                        setBackgroundColor(0xFF263747.toInt())
-                        setImageDrawable(runCatching {
-                            packageManager.getApplicationIcon(item.sourcePackage)
-                        }.getOrNull())
+                        // Do not present a streaming-service logo as if it were
+                        // the title's poster when Watch Next has no artwork URI.
+                        setBackgroundColor(0xFF18212B.toInt())
                         contentDescription = "${item.title} Titelbild"
                     }
                     card.addView(poster, FrameLayout.LayoutParams(
@@ -1426,7 +1425,16 @@ class MainActivity : Activity() {
                         text = item.title
                         textSize = 14f
                         maxLines = 2
+                        ellipsize = android.text.TextUtils.TruncateAt.END
                         setTextColor(0xFFFFFFFF.toInt())
+                    })
+                    details.addView(TextView(this).apply {
+                        text = item.sourceName
+                        textSize = 10.5f
+                        maxLines = 1
+                        ellipsize = android.text.TextUtils.TruncateAt.END
+                        setTextColor(0xFFBFCBD6.toInt())
+                        setPadding(0, dp(2), 0, 0)
                     })
                     if (item.duration > 0L) {
                         val progress = (item.playbackPosition.toFloat() / item.duration.toFloat()).coerceIn(0f, 1f)
