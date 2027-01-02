@@ -276,11 +276,7 @@ class MainActivity : Activity() {
             descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
             addView(controlPanel, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
-        root.addView(controlScroll, FrameLayout.LayoutParams(dp(380), FrameLayout.LayoutParams.MATCH_PARENT, Gravity.END).apply {
-            topMargin = dp(24)
-            bottomMargin = dp(24)
-            marginEnd = dp(24)
-        })
+        root.addView(controlScroll, FrameLayout.LayoutParams(dp(380), FrameLayout.LayoutParams.MATCH_PARENT, Gravity.END))
 
         setContentView(root)
         loadSelectedWallpaper()
