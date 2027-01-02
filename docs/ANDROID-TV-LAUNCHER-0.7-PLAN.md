@@ -259,13 +259,21 @@ Ambient- und Screensaver-Wiedergabe:
 - [ ] Offline-Standardressource in der APK prüfen, damit Erststart ohne Netzwerk nicht schwarz bleibt.
 
 ### Arbeitspaket 5 — Control Center
-- [ ] Position, Clipping und Öffnungs-/Schließanimation.
-- [ ] Vollständige Fernbedienungsnavigation: Fokus, OK, Back, Sichtbarkeit und Scrollen.
-- [ ] Obere Schnellzugriffe: WLAN, Bluetooth und Ton.
-- [ ] Einstellungen: Anzeige, Hintergrundbild und Sleep-Timer.
-- [ ] Genehmigte Glasflächen und dezente hellblaue Kanten erhalten.
-- [ ] Jeder sichtbare Menüpunkt muss eine echte Funktion auslösen.
-- [ ] Nicht unterstützte oder funktionslose Bedienelemente entfernen.
+Status: **CODE** (CI und gebündelter Sony-Abschlusstest ausstehend)
+
+Erste Umsetzung:
+- [x] Schnellzugriffe WLAN und Bluetooth bleiben direkt mit Android-Systemeinstellungen verbunden.
+- [x] Anzeige öffnet die Android-Anzeigeeinstellungen; Hintergrund führt in die vorhandene Wallpaper-Auswahl.
+- [x] Nicht verifizierter Ton-Shortcut entfernt. Der bisherige HomeTheatreControl-Aufruf war ein bekannter Fehlversuch und darf nicht als fertige Audioausgabe-Funktion erscheinen. Exakte Sony-Auswahl bleibt Arbeitspaket 6.
+- [x] Beim Schließen des Control Centers wird der vorherige D-pad-Fokus wiederhergestellt.
+- [x] App-Spaltensteuerung an die bestätigten vier-/fünfspaltigen Layouts angepasst; inkonsistente Werte 2–6 entfernt.
+- [x] Neuaufbau des Startbildschirms nach Änderung der Spaltenzahl setzt den Control-Center-Zustand sauber zurück.
+- [ ] CI-Build der Control-Center-Änderungen.
+- [ ] Position, Clipping und Animation, vollständige Fernbedienungsnavigation, Scrollverhalten, Glasflächen und Sony-Systemdialoge werden ausschließlich im gebündelten Abschlusstest geprüft.
+
+Noch offen:
+- [ ] Exakte Audioausgabe-Auswahl erst nach erfolgreicher Sony-spezifischer Implementierung in Arbeitspaket 6 wieder als Schnellzugriff einfügen.
+- [ ] Sleep-Timer muss in der finalen Gesamtprüfung auf echte Standby-Wirkung geprüft werden; der Countdown allein reicht nicht.
 
 ### Arbeitspaket 6 — Sony-spezifische Funktionen
 - [ ] Exaktes Sony-Audioausgabe-Auswahlfenster mit „TV-Lautsprecher“ und „Audiosystem“ öffnen.
