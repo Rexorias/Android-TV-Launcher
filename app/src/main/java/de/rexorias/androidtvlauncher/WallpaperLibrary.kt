@@ -22,7 +22,9 @@ data class Wallpaper(
     val licenseUrl: String,
     val sourceName: String,
     val videoUrl: String? = null,
-    val category: String = ""
+    val category: String = "",
+    val width: Int = 0,
+    val height: Int = 0
 )
 
 class WallpaperLibrary(context: Context) {
@@ -211,7 +213,9 @@ class WallpaperLibrary(context: Context) {
                 licenseUrl = "https://github.com/notgamermx/wallpaper/blob/main/LICENSE",
                 sourceName = "Community Live Wallpapers",
                 videoUrl = base + video,
-                category = category
+                category = category,
+                width = entry.optInt("width", 0),
+                height = entry.optInt("height", 0)
             )
         }
         return wallpapers
@@ -315,15 +319,17 @@ class WallpaperLibrary(context: Context) {
             connectTimeout = 12000
             readTimeout = 18000
             instanceFollowRedirects = true
-            setRequestProperty("User-Agent", "RexoriasAndroidTVLauncher/0.6 (wallpaper gallery)")
+            setRequestProperty("User-Agent", "RexoriasAndroidTVLauncher/0.7 (wallpaper gallery)")
         }
 
     private fun readUrl(url: String): String {
         val connection = URL(url).openConnection() as HttpURLConnection
         connection.connectTimeout = 12000
         connection.readTimeout = 18000
-        connection.setRequestProperty("User-Agent", "RexoriasAndroidTVLauncher/0.4 (wallpaper gallery)")
+        connection.setRequestProperty("User-Agent", "RexoriasAndroidTVLauncher/0.7 (wallpaper gallery)")
         return try {
+            val status = connection.responseCode
+            if (status !in 200..299) throw IllegalStateException("Bildquelle antwortet mit HTTP $status")
             connection.inputStream.bufferedReader().use { it.readText() }
         } finally {
             connection.disconnect()
