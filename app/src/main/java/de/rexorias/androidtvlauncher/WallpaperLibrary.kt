@@ -52,15 +52,17 @@ class WallpaperLibrary(context: Context) {
     }
 
     fun availableSources(): List<WallpaperSource> = listOf(
+        WallpaperSource("nasa", "NASA Bildarchiv", "James-Webb-, Hubble-, Erde- und Weltraummotive in hoher Auflösung"),
         WallpaperSource("commons", "Wikimedia Commons", "Freie Fotos, Landschaften und Kunst aus Commons"),
         WallpaperSource("museum_open", "Museum Open Access", "Kuratierte gemeinfreie Kunstwerke aus offenen Museumssammlungen"),
-        WallpaperSource("animated_cc0", "Animierte Hintergründe", "25 WebM-Loops in Natur, Weltraum, Abstrakt, Anime-Szenerie und Gaming")
+        WallpaperSource("animated_cc0", "Ambient Studio · CC0", "Animierte 1080p-Loops aus Natur, Weltraum, Abstrakt, Anime und Gaming")
     )
 
     fun loadCatalog(sourceId: String, onResult: (Result<List<Wallpaper>>) -> Unit) {
         executor.execute {
             try {
                 val wallpapers = when (sourceId) {
+                    "nasa" -> loadNasaCatalog()
                     "commons" -> loadCommonsCatalog()
                     "museum_open" -> loadMuseumCatalog()
                     "animated_cc0" -> loadAnimatedCatalog()
@@ -71,6 +73,82 @@ class WallpaperLibrary(context: Context) {
                 onResult(Result.failure(error))
             }
         }
+    }
+
+
+    /**
+     * NASA Image and Video Library search. Thumbnails come from the search
+     * response; the selected original is resolved from the asset manifest.
+     * Each result keeps the NASA-provided photographer / center metadata.
+     */
+    private fun loadNasaCatalog(): List<Wallpaper> {
+        val searches = listOf(
+            "nebula" to "Deep Space",
+            "James Webb galaxy" to "James Webb",
+            "Earth from space" to "Erde",
+            "moon surface" to "Mond",
+            "Mars" to "Mars"
+        )
+        val results = linkedMapOf<String, Wallpaper>()
+        for ((query, category) in searches) {
+            val searchUrl = Uri.parse("https://images-api.nasa.gov/search").buildUpon()
+                .appendQueryParameter("q", query)
+                .appendQueryParameter("media_type", "image")
+                .appendQueryParameter("page_size", "8")
+                .build().toString()
+            val root = JSONObject(readUrl(searchUrl))
+            val items = root.optJSONObject("collection")?.optJSONArray("items") ?: continue
+            for (index in 0 until items.length()) {
+                val item = items.optJSONObject(index) ?: continue
+                val data = item.optJSONArray("data")?.optJSONObject(0) ?: continue
+                val nasaId = data.optString("nasa_id").trim()
+                if (nasaId.isBlank() || results.containsKey(nasaId)) continue
+                val links = item.optJSONArray("links") ?: continue
+                var preview = ""
+                for (linkIndex in 0 until links.length()) {
+                    val link = links.optJSONObject(linkIndex) ?: continue
+                    if (link.optString("rel") == "preview") {
+                        preview = link.optString("href")
+                        break
+                    }
+                }
+                if (preview.isBlank()) continue
+                val manifestUrl = "https://images-api.nasa.gov/asset/$nasaId"
+                val manifest = runCatching { JSONObject(readUrl(manifestUrl)) }.getOrNull()
+                val files = manifest?.optJSONObject("collection")?.optJSONArray("items")
+                var original = ""
+                if (files != null) {
+                    for (fileIndex in 0 until files.length()) {
+                        val href = files.optJSONObject(fileIndex)?.optString("href").orEmpty()
+                        val lower = href.lowercase()
+                        if ((lower.endsWith(".jpg") || lower.endsWith(".jpeg") || lower.endsWith(".png")) &&
+                            (lower.contains("~orig.") || lower.contains("~large."))) {
+                            original = href
+                            if (lower.contains("~orig.")) break
+                        }
+                    }
+                }
+                if (original.isBlank()) {
+                    original = "https://images-assets.nasa.gov/image/$nasaId/$nasaId~orig.jpg"
+                }
+                val photographer = data.optString("photographer").ifBlank {
+                    data.optString("center").ifBlank { "NASA" }
+                }
+                val title = data.optString("title").ifBlank { nasaId }
+                results[nasaId] = Wallpaper(
+                    title = title,
+                    thumbnailUrl = preview,
+                    imageUrl = original,
+                    artist = photographer,
+                    license = "NASA Media Usage Guidelines · Bildnachweis beachten",
+                    licenseUrl = "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+                    sourceName = "NASA Image and Video Library",
+                    category = category
+                )
+            }
+        }
+        if (results.isEmpty()) throw IllegalStateException("NASA hat momentan keine passenden Bilder geliefert.")
+        return results.values.toList()
     }
 
     private fun loadCommonsCatalog(): List<Wallpaper> {
