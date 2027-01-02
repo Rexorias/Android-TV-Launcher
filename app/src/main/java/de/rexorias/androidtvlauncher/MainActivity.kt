@@ -798,7 +798,7 @@ class MainActivity : Activity() {
             Triple("◉", "Bluetooth", Settings.ACTION_BLUETOOTH_SETTINGS),
             Triple("▣", "Bild", Settings.ACTION_DISPLAY_SETTINGS),
             Triple("▧", "Hintergrund", "launcher.wallpaper"),
-            Triple("♫", "Ton", "launcher.audio_output")
+            Triple("♫", "Audio", "launcher.audio_output")
         )
         val quickGrid = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -847,7 +847,8 @@ class MainActivity : Activity() {
                 if (quickGrid.childCount > 0) topMargin = dp(7)
             })
         }
-        panel.addView(quickGrid, LinearLayout.LayoutParams(-1, dp(131)))
+        val quickRows = (quickActions.size + 1) / 2
+        panel.addView(quickGrid, LinearLayout.LayoutParams(-1, dp(quickRows * 62 + (quickRows - 1) * 7)))
 
         panel.addView(TextView(this).apply {
             text = "EINSTELLUNGEN"
