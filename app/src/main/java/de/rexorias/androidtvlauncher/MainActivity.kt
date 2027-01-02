@@ -1294,14 +1294,11 @@ class MainActivity : Activity() {
 
     private fun applyGlassFocus(view: View, focused: Boolean) {
         view.background = controlSurfaceBackground(focused)
-        view.elevation = if (focused && (currentPreset != PerformancePreset.CUSTOM || customProfile().shadows)) dp(9).toFloat() else dp(1).toFloat()
-        if (focused) {
-            view.scaleX = 1.025f
-            view.scaleY = 1.025f
-        } else {
-            view.scaleX = 1f
-            view.scaleY = 1f
-        }
+        val shadowsEnabled = currentPreset != PerformancePreset.CUSTOM || customProfile().shadows
+        view.elevation = if (focused && shadowsEnabled) dp(9).toFloat() else 0f
+        // Keep tile geometry stable while navigating with the remote.
+        view.scaleX = 1f
+        view.scaleY = 1f
     }
 
     private fun glassStrength(): Int =
@@ -1343,7 +1340,7 @@ class MainActivity : Activity() {
         return android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TL_BR, colors
         ).apply {
-            cornerRadius = dp(if (focused) 22 else 17).toFloat()
+            cornerRadius = dp(19).toFloat()
             setStroke(dp(1), strokeColor)
         }
     }
