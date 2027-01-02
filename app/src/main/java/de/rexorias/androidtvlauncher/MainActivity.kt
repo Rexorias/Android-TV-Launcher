@@ -709,7 +709,7 @@ class MainActivity : Activity() {
             Triple("⌁", "WLAN", Settings.ACTION_WIFI_SETTINGS),
             Triple("◉", "Bluetooth", Settings.ACTION_BLUETOOTH_SETTINGS),
             Triple("♫", "Ton", "launcher.audio_output"),
-            Triple("▣", "Bild", Settings.ACTION_DISPLAY_SETTINGS)
+            Triple("▣", "Bild", "launcher.picture_settings")
         )
         val quickGrid = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -1127,25 +1127,39 @@ class MainActivity : Activity() {
             return
         }
         try {
-            if (action == "launcher.audio_output") {
-                // Open Sony's speaker / audio-system selection dialog directly.
-                // This activity is a candidate for the XR-65X94J and must be
-                // validated on the TV before treating the shortcut as confirmed.
-                startActivity(Intent().setClassName(
-                    "com.android.tv.settings",
-                    "com.sony.dtv.settings.sound.SpeakerDialogActivity"
-                ))
-            } else {
-                startActivity(Intent(action))
+            when (action) {
+                "launcher.audio_output" -> {
+                    // Sony Android TV 12 exposes the sound settings through its
+                    // own config-settings app. The old SpeakerDialogActivity
+                    // component belongs to the wrong package on this TV.
+                    val sonySound = Intent().setClassName(
+                        "com.sony.dtv.configsettings",
+                        "com.sony.dtv.configsettings.SoundSettingActivity"
+                    )
+                    startActivity(sonySound)
+                }
+                "launcher.picture_settings" -> {
+                    val sonyPicture = Intent().setClassName(
+                        "com.sony.dtv.configsettings",
+                        "com.sony.dtv.configsettings.PictureSettingActivity"
+                    )
+                    startActivity(sonyPicture)
+                }
+                else -> startActivity(Intent(action))
             }
             closeControlCenter()
         } catch (_: Exception) {
-            val message = if (action == "launcher.audio_output") {
-                "Sony-Menü Audioausgabe konnte auf diesem Gerät nicht geöffnet werden"
-            } else {
-                "Diese Einstellung wird vom Gerät nicht angeboten"
+            val fallback = when (action) {
+                "launcher.audio_output" -> Settings.ACTION_SOUND_SETTINGS
+                "launcher.picture_settings" -> Settings.ACTION_DISPLAY_SETTINGS
+                else -> null
             }
-            Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+            if (fallback != null) {
+                runCatching { startActivity(Intent(fallback)); closeControlCenter() }
+                    .onFailure { Toast.makeText(this, "Sony-Einstellung ist auf diesem Gerät nicht verfügbar", Toast.LENGTH_LONG).show() }
+            } else {
+                Toast.makeText(this, "Diese Einstellung wird vom Gerät nicht angeboten", Toast.LENGTH_LONG).show()
+            }
         }
     }
 
