@@ -235,16 +235,18 @@ class MainActivity : Activity() {
                     scaleType = ImageView.ScaleType.FIT_CENTER
                     contentDescription = app.title
                     isFocusable = false
-                }, FrameLayout.LayoutParams(dp(94), dp(94), Gravity.CENTER))
-                row.addView(tile, LinearLayout.LayoutParams(dp(132), dp(104)).apply {
-                    if (appIndex < rowApps.lastIndex) marginEnd = dp(14)
+                    // Let the actual app artwork dominate the tile instead of
+                    // leaving a wide glass frame around a small logo.
+                }, FrameLayout.LayoutParams(dp(116), dp(116), Gravity.CENTER))
+                row.addView(tile, LinearLayout.LayoutParams(dp(148), dp(124)).apply {
+                    if (appIndex < rowApps.lastIndex) marginEnd = dp(12)
                 })
             }
             repeat(appColumns - rowApps.size) {
                 row.addView(View(this), LinearLayout.LayoutParams(dp(132), dp(1)))
             }
             content.addView(row, LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(124)
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(140)
             ))
         }
         continueSection = LinearLayout(this).apply {
