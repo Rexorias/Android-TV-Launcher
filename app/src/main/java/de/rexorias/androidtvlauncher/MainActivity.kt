@@ -48,7 +48,7 @@ class MainActivity : Activity() {
     private var phoneImportServer: PhoneImportServer? = null
     private val timerHandler = Handler(Looper.getMainLooper())
     private var sleepStatus: TextView? = null
-    private var sleepQuickIndex = profilePrefs.getInt("sleep_quick_index", -1).coerceIn(-1, 5)
+    private var sleepQuickIndex = -1
     private var sleepQuickDetail: TextView? = null
     private val timerTicker = object : Runnable {
         override fun run() {
@@ -59,6 +59,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        sleepQuickIndex = profilePrefs.getInt("sleep_quick_index", -1).coerceIn(-1, 5)
         window.decorView.setBackgroundColor(0xFF10151D.toInt())
         currentPreset = runCatching { PerformancePreset.valueOf(profilePrefs.getString("preset", "MEDIUM") ?: "MEDIUM") }.getOrDefault(PerformancePreset.MINI)
         renderHome()
