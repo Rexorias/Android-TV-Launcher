@@ -131,3 +131,20 @@ The following previously reported defects and agreed design requirements must be
 ### Completion rule
 - A feature is not complete because a class, slider, menu entry, catalog source or preference key exists. It is complete only when its full user-facing path works and has been tested on the target TV.
 - Remove non-working controls instead of carrying them forward as visual promises. Do not make unrelated code changes while addressing one item.
+
+
+## Wallpaper implementation update — 2027-01-02
+
+### Implemented in code (build / TV validation still pending)
+- Added a NASA Image and Video Library gallery source with separate search groups for deep space, James Webb, Earth, Moon and Mars. The gallery resolves preview images from NASA search results and original image files from NASA asset manifests; it retains NASA photographer / center metadata and links to NASA media-use guidance.
+- Added a curated NASA 4K Cosmic Cliffs image as the first-run wallpaper URL. A user-selected wallpaper continues to take precedence and is not overwritten by the default.
+- Added a visible dark-blue gradient behind the wallpaper image so the hero area is not empty black while loading or when the network is unavailable.
+- Muted video wallpaper playback so ambient scenes cannot unexpectedly play TV audio.
+- Changes are on `beta-0.6-development`; they are not yet validated on the Sony XR-65X94J. The default NASA image currently downloads on first use and is cached by the existing wallpaper cache; it is not yet bundled as an offline APK resource.
+
+### Further gallery work still required
+- The existing CC0 animated catalogue is a community collection of 24 stylized 1920×1080 scenes. It is not a substitute for the requested premium photorealistic fireplace, aquarium and other ambient scenes.
+- Researched Plume Launcher as the likely launcher reference the user meant (not Bloom): it documents 250+ Apple, Amazon and NASA scenes and downloads selected scenes on demand. Its own assets must not be copied without confirming their individual reuse terms.
+- Pexels has suitable 4K fireplace and aquarium examples, including 3840×2160 clips, but its API requires an API key and individual content / redistribution terms must be checked before integrating assets into the launcher. Do not scrape page download endpoints or hard-code guessed CDN URLs.
+- NASA's official image library and NASA Scientific Visualization Studio are viable high-quality sources for space / Earth imagery and some 4K video. Confirm individual media credits and whether clips are suitable seamless loops before adding them to Ambient Studio.
+- Next: build and validate the current NASA/default-wallpaper path on the Sony; then add legally cleared 4K fireplace / aquarium collections from a source that supports reliable direct media access and caching.
