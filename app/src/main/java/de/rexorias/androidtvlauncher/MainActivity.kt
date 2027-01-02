@@ -213,7 +213,8 @@ class MainActivity : Activity() {
         val tileGap = dp(12)
         val availableRowWidth = (screenWidth - rowHorizontalPadding).coerceAtLeast(dp(1))
         val tileWidth = ((availableRowWidth - tileGap * (appColumns - 1)) / appColumns).coerceAtLeast(dp(1))
-        val iconSize = (tileWidth - dp(24)).coerceIn(dp(72), dp(116))
+        val iconSize = (tileWidth * 0.68f).toInt().coerceIn(dp(100), dp(180))
+        val tileHeight = iconSize + dp(24)
         appRows.forEach { rowApps ->
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -243,7 +244,7 @@ class MainActivity : Activity() {
                     contentDescription = app.title
                     isFocusable = false
                 }, FrameLayout.LayoutParams(iconSize, iconSize, Gravity.CENTER))
-                row.addView(tile, LinearLayout.LayoutParams(tileWidth, dp(124)).apply {
+                row.addView(tile, LinearLayout.LayoutParams(tileWidth, tileHeight).apply {
                     if (appIndex < rowApps.lastIndex) marginEnd = tileGap
                 })
             }
@@ -253,7 +254,7 @@ class MainActivity : Activity() {
                 })
             }
             content.addView(row, LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(140)
+                LinearLayout.LayoutParams.MATCH_PARENT, tileHeight + dp(16)
             ))
         }
         continueSection = LinearLayout(this).apply {
