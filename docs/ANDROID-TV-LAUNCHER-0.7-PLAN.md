@@ -124,6 +124,10 @@ Dokumentierte Ansätze:
 - [ ] Fokusverhalten: dezentes Anheben/Skalieren, Schatten, Lichtkante und Animation; kein Clipping.
 - [ ] Gradient und korrekte Bildschärfe wiederherstellen.
 - [ ] D-pad-Fokusreihenfolge und OK-/Long-press-Verhalten vollständig testen.
+- [ ] **Nach Abschluss der bereits laufenden CI-, Fernbedienungs- und Bannerprüfungen:** Long-press-Menü korrigieren. Die getrennten Einträge „Nach oben verschieben“ und „Nach unten verschieben“ entfallen; ein einzelner Menüpunkt „Verschieben“ bleibt.
+- [ ] Verschiebemodus per D-pad: App frei durch das Raster navigieren, Position mit OK bestätigen, mit Zurück abbrechen.
+- [ ] Beim Verschieben Apps automatisch nachrücken lassen; Reihenfolge dauerhaft speichern und nach Neustart wiederherstellen.
+- [ ] Verschieben auf dem Sony XR-65X94J testen, einschließlich Rastergrenzen, Zeilenwechsel und Abbruch ohne unbeabsichtigte Änderung.
 
 ## 9. Fortschritt — Arbeitspaket 1
 
