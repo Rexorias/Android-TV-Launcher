@@ -1,0 +1,286 @@
+# Android TV Launcher 0.7 — verbindlicher Entwicklungs- und Abnahmeplan
+
+Stand: 2027-01-02  
+Zielgerät: Sony XR-65X94J, Android TV 12  
+Entwicklungszweig: `beta-0.7-development`  
+Ausgangsbasis: `beta-0.6-development`  
+Unverändert zu erhalten: Beta 0.5
+
+## 1. Ziel und Versionsregel
+
+Version 0.7 bündelt die vollständige, vom Nutzer bestätigte Überarbeitung. Die bisherige Beta 0.6 ist Entwicklungsbasis, aber nicht das Auslieferungsziel. Die Versionsmetadaten werden erst im abschließenden Release-Schritt auf 0.7 gesetzt. Bis zur Abnahme wird keine finale APK erstellt oder ausgeliefert.
+
+Eine Funktion gilt nur dann als fertig, wenn ihr vollständiger Nutzerpfad implementiert, der Code geprüft, der Build erfolgreich und die Funktion soweit möglich auf dem Sony XR-65X94J getestet wurde. Code vorhanden, CI grün und auf dem Fernseher bestätigt sind getrennte Status.
+
+## 2. Verbindlicher Arbeitsablauf
+
+1. Von oben nach unten arbeiten; keine stillen Prioritätswechsel und keine zusätzlichen Baustellen nebenbei.
+2. Vor jedem Punkt den aktuellen Code, Beta-0.5-Verhalten, bisherige Beta-0.6-Änderungen, frühere Fehlversuche, Messwerte und dokumentierte Nutzerentscheidungen prüfen.
+3. Vor einer Umsetzung relevante Open-Source-Projekte und ihre konkrete Implementierung vergleichen.
+4. Nur kompatible Ansätze übernehmen. Keine fremden Assets oder Code ohne Prüfung der jeweiligen Lizenz und Herkunft kopieren.
+5. Kleine, nachvollziehbare Änderungen pro Arbeitspaket; bestehende Funktionen nicht unnötig neu schreiben.
+6. Nach jedem Arbeitspaket Code-Review, Build-/Testprüfung und Statusdokumentation.
+7. Keine finale APK vor Abschluss sämtlicher Listenpunkte und Gesamtprüfung.
+8. Keine Zusammenführung in `main`, keine Veröffentlichung und keine Änderung an Beta 0.5 ohne ausdrückliche Freigabe.
+
+Statuswerte:
+- **OFFEN** — noch nicht untersucht oder umgesetzt.
+- **CODE** — implementiert, aber nicht vollständig verifiziert.
+- **CI** — Build und automatisierte Prüfungen erfolgreich.
+- **TV** — am Sony XR-65X94J praktisch bestätigt.
+- **BLOCKIERT** — technische, rechtliche oder gerätespezifische Einschränkung dokumentiert.
+
+## 3. Vergleichsprojekte und übertragbare Ansätze
+
+Die folgenden Projekte wurden als technische Referenzen geprüft. Sie sind Vorbilder für konkrete Muster, keine Anweisung, ihre Projekte vollständig zu kopieren.
+
+### 3.1 Plume Launcher
+Quelle: https://github.com/aradhyas8/Plume_Launcher  
+Lizenz des Projekts und einzelne Medienassets vor einer Übernahme jeweils separat prüfen.
+
+Dokumentierte Ansätze:
+- Glass-Oberflächen in Clear/Frosted/Solid; Fokus-Kachel hebt sich mit Lichtkante ab.
+- Über 250 Live-Wallpaper-/Aerial-Szenen: Apple Aerial (139), Amazon Fire TV (112), NASA (4).
+- Szenen werden erst bei Auswahl geladen und lokal wiederverwendet.
+- Eigene MP4-Videos, Handy-Upload per QR-Code, lokale Ordner/USB.
+- Aerial-Szenen können auch vom Screensaver genutzt werden.
+- Stummes Video; Wiedergabe stoppt beim Verlassen des Home-Bildschirms.
+- Eigene 4K-Bilder bzw. Show-Artwork mit Mindestauflösung nach Crop.
+
+Für 0.7 übernehmen wir die Architekturideen: kuratierte Quellen, Metadaten, Auswahlvorschau, Download-on-demand, Cache-Wiederverwendung, lokale Medien, QR-/Dateiimport, Screensaver-Wiederverwendung und konsequente Wiedergabesteuerung. Keine Apple-/Amazon-Medien ungeprüft bündeln.
+
+### 3.2 Aerial Launcher
+Quelle: https://github.com/Gulianrdgd/aerial-tv-launcher  
+Projekt nennt GPL-3.0; Lizenzfolgen beachten, falls Code übernommen werden soll.
+
+Dokumentierte Ansätze:
+- 289 Aerial-Videos aus Stadt, Natur, Unterwasser und Weltraum; 1080p und 4K HDR, sofern Quelle und Gerät es unterstützen.
+- Dock plus App-Raster, benutzerdefinierte App-Artworks, Verschieben/Anheften/Umbenennen/Verbergen.
+- Continue Watching und zusätzliche Medienzeilen.
+- Screensaver nutzt Aerial-Videos.
+- Eigene Fotos/Videos von USB, SD, Immich oder URL.
+- Jetpack Compose for TV und Media3 ExoPlayer.
+
+Übertragbare Ideen: breite Ambient-Kategorien, Medienbibliothek als gemeinsame Quelle für Wallpaper und Screensaver, echte Video-Engine und klare D-pad-Interaktionen. Media3/Compose nicht blind einführen; zunächst Android-TV-12-Kompatibilität, Projektarchitektur und Abhängigkeiten prüfen.
+
+### 3.3 Vibe Launcher
+Quelle: https://github.com/maydings/vibe-launcher  
+README nennt MIT-Lizenz; Drittkomponenten und Assets separat prüfen.
+
+Dokumentierte Ansätze:
+- Continue-Watching-Backdrops aus mehreren Quellen und app-spezifische Provider.
+- Priorisierbare Artwork-Quellen; Plex-/YouTube-Sonderfälle.
+- Eigene App-Icons und Namen.
+- Backup und Restore der gesamten Konfiguration.
+- Remote-first Bedienung und TV-Einrichtung.
+- Sony-Bravia-Geräte werden als Zielplattform erwähnt; konkrete Modell-/Android-Version weiterhin einzeln verifizieren.
+
+Übertragbare Ideen: klare Provider-Pipeline, nachvollziehbare Quellenpriorität, eigene App-Artworks und Backup/Restore. Keine unnötigen Debloat-, DNS- oder ADB-Funktionen übernehmen, die nicht Teil unseres vereinbarten Produkts sind.
+
+### 3.4 Glass Launcher
+Quelle: https://github.com/tlfares/GlassLauncher  
+README nennt MIT-Lizenz; verwendete Fonts/Assets besitzen eigene Lizenzhinweise.
+
+Dokumentierte Ansätze:
+- tvOS-artige Fokusanimation mit Zoom, Schatten, Neigung und Glanz.
+- Banner zuerst, danach Icon-Fallback.
+- Long-press-OK für Verschieben/Verbergen/App-Info.
+- Control Center mit D-pad-orientierten Modulen.
+- Glass-Blur wird einmalig aus einem verkleinerten Hintergrund berechnet; Panels verwenden den passenden Ausschnitt plus Tönung, Highlight, Innenlicht und Rand.
+- Android 7.1+ Ansatz vermeidet teuren Echtzeit-Blur auf schwächeren TV-GPUs.
+
+Übertragbare Ideen: statisches, vorberechnetes Blur statt teurem Per-Frame-Blur; getrennte Artwork-/Glass-Flächen; TV-Banner-Fallback; zurückhaltende Fokusanimation; echte Remote-Interaktion. API- und Performance-Verhalten auf Android 12 testen.
+
+### 3.5 TV Launcher (OddOmens)
+Quelle: https://github.com/OddOmens/TVLauncher  
+README nennt MIT-Lizenz; einzelne Abhängigkeiten separat prüfen.
+
+Dokumentierte Ansätze:
+- acht Themes mit Live-Vorschau.
+- Glass-Dock und Kacheln übernehmen Theme-Farben.
+- Eigene Fotos oder stummes, gelooptes Video.
+- Idle-Modus und klare Back-/Home-Fernbedienungslogik.
+- Video-Backdrop als eigener Baustein.
+
+Übertragbare Ideen: konsistente Themes, Live-Vorschau, einheitliche Farbvererbung, robuste Back-/Home-Logik und isolierte Video-Backdrop-Komponente.
+
+### Vergleichsentscheidung
+- **Wallpaper-/Screensaver-Architektur:** Plume + Aerial als primäre Referenzen.
+- **Provider-/Continue-Watching-Pipeline:** Vibe als Referenz.
+- **Glass-/Fokus-/Control-Center-Rendering:** Glass Launcher als Referenz.
+- **Theme-/Video-/Remote-Verhalten:** TV Launcher als ergänzende Referenz.
+- Übernahme bedeutet funktionsgleiche, kompatible Eigenimplementierung, nicht ungeprüftes Kopieren.
+- Alle externen Assets benötigen dokumentierte Quelle, Nutzungsrecht, Attribution und stabile Download-/Cache-Strategie.
+
+## 4. Abarbeitungsreihenfolge und vollständige Anforderungen
+
+### Arbeitspaket 1 — Startbildschirm und App-Raster
+- [ ] App-Kacheln und Icons auf die zuvor vereinbarte kompakte Größe bringen; exakte Maße aus Historie/Code rekonstruieren, nicht erfinden.
+- [ ] Überdimensionierte Kacheln und zu starke Rahmen korrigieren.
+- [ ] Durchgehendes Apple-TV-inspiriertes Layout erhalten.
+- [ ] Vier-/Fünf-Spalten-Umschaltung samt Slider, Speicherung und Fernbedienung prüfen.
+- [ ] Vollständige App-Liste ohne feste Zeilenbegrenzung.
+- [ ] Banner bevorzugen, normales App-Icon als Fallback; eigene App-Artworks unterstützen.
+- [ ] Fokusverhalten: dezentes Anheben/Skalieren, Schatten, Lichtkante und Animation; kein Clipping.
+- [ ] Gradient und korrekte Bildschärfe wiederherstellen.
+- [ ] D-pad-Fokusreihenfolge und OK-/Long-press-Verhalten vollständig testen.
+
+### Arbeitspaket 2 — Glass-Effekt und visuelles System
+- [ ] Glass-Effekt auf App-Kacheln, Icon-Karten und Control Center konsistent anwenden.
+- [ ] Icon-Bild selbst scharf und unverfälscht lassen; Glass nur auf umgebende Fläche anwenden.
+- [ ] Clear, Frosted und Crystal sichtbar unterscheiden.
+- [ ] Glasstärke-Slider verändert alle vorgesehenen Flächen unmittelbar und speichert den Wert.
+- [ ] Blur-Strategie anhand Glass Launcher untersuchen: vorberechneter Hintergrund statt teurer Per-Frame-Effekt, sofern passend.
+- [ ] Fokuskontrast, Typografie, Abstände, Ränder und Lesbarkeit vereinheitlichen.
+- [ ] Keine Abhängigkeit von Android-13+-APIs, wenn Android 12 Zielgerät ist.
+- [ ] TV-Performance und D-pad-Animationen prüfen.
+
+### Arbeitspaket 3 — Hintergrundbild, Bildimport und Framing
+- [ ] Hintergrund edge-to-edge über den vorgesehenen Bildschirmbereich.
+- [ ] Seitenverhältnis erhalten; keine Verzerrung.
+- [ ] View-Bounds, Insets, Crop und Dichte am realen TV prüfen.
+- [ ] 3840-px-Quellenbreite, wo verfügbar, beibehalten.
+- [ ] Handyfotos ohne unnötige JPEG-Kompression, Verkleinerung oder erneute Kompression importieren.
+- [ ] Importierte Originaldatei bzw. verlustarme Kopie speichern und Metadaten/Orientierung korrekt behandeln.
+- [ ] Control-Center-Knopf vollständig innerhalb des vorgesehenen Bereichs halten.
+
+### Arbeitspaket 4 — Hintergrundbibliothek und Ambient Studio
+Ziel ist eine breite, kuratierte Medienbibliothek, nicht eine NASA-only-Galerie.
+
+Sammlungen:
+- [ ] Apple-Aerial-artige Landschafts- und Stadtaufnahmen.
+- [ ] Amazon-Fire-TV-artige Ambient-Sammlungen, nur bei geklärten Nutzungsrechten.
+- [ ] NASA: Erde, Weltraum, Planeten, Galaxien und wissenschaftliche Visualisierungen.
+- [ ] Natur: Wälder, Berge, Seen, Wasserfälle, Meere und Jahreszeiten.
+- [ ] Aquarium: tropisches Riff, Fische, Quallen und Tiefsee.
+- [ ] Kamin: klassisch, modern und weitere Varianten.
+- [ ] Städte, Architektur, Nachtaufnahmen und Skylines.
+- [ ] Abstrakte und künstlerische Hintergründe.
+- [ ] Eigene Bilder und Videos, lokale Ordner und USB.
+- [ ] Handy-Import, optional komfortabel per QR-Code im lokalen Netzwerk.
+- [ ] Weitere Ambient-Kategorien nach Qualität und Rechteklärung.
+
+Bibliotheksarchitektur:
+- [ ] Getrennte Bereiche „Statische Hintergründe“ und „Ambient Studio“.
+- [ ] Kategorien, Quellen, Titel, Auflösung, Seitenverhältnis, Laufzeit, Codec, Urheber und Lizenz speichern.
+- [ ] Vorschau und klarer ausgewählter Zustand.
+- [ ] Erst bei Auswahl herunterladen (download on demand).
+- [ ] Begrenzter Cache mit Wiederverwendung und Speicherverwaltung.
+- [ ] Favoriten und zuletzt verwendet.
+- [ ] Bereits geladene Medien offline verfügbar halten.
+- [ ] Fehler-/Nichtverfügbar-Zustand statt stiller Rückkehr zu einem unerwarteten Standard.
+- [ ] 4K-Originale bevorzugen; Vorschaubilder niemals als finale 4K-Wallpaper ausgeben.
+- [ ] Quellen-/Lizenznachweis je Asset; keine ungeprüften Apple-/Amazon-/Pexels-Dateien einbetten.
+- [ ] NASA und Open-Access-Quellen als eine Teilmenge behandeln, nicht als alleinige Bibliothek.
+
+Ambient- und Screensaver-Wiedergabe:
+- [ ] Tatsächliche Video-Wiedergabe am Sony nachweisen, nicht nur Video-Katalogeinträge.
+- [ ] Unterstützte Container/Codecs des XR-65X94J berücksichtigen.
+- [ ] Stumm, korrektes Looping, Pause beim Verlassen des Home-Bildschirms und Fortsetzen bei Rückkehr.
+- [ ] Lebenszyklus, Decoder-Freigabe, Speicher und Netzwerkfehler behandeln.
+- [ ] Gemeinsame Nutzung heruntergeladener Szenen durch Wallpaper und Screensaver, kein doppelter Download.
+- [ ] Statischer Fallback, wenn Video nicht unterstützt wird.
+- [ ] Standardhintergrund bei Erstinstallation; Nutzerwahl hat Vorrang.
+- [ ] Offline-Standardressource in der APK prüfen, damit Erststart ohne Netzwerk nicht schwarz bleibt.
+
+### Arbeitspaket 5 — Control Center
+- [ ] Position, Clipping und Öffnungs-/Schließanimation.
+- [ ] Vollständige Fernbedienungsnavigation: Fokus, OK, Back, Sichtbarkeit und Scrollen.
+- [ ] Obere Schnellzugriffe: WLAN, Bluetooth und Ton.
+- [ ] Einstellungen: Anzeige, Hintergrundbild und Sleep-Timer.
+- [ ] Genehmigte Glasflächen und dezente hellblaue Kanten erhalten.
+- [ ] Jeder sichtbare Menüpunkt muss eine echte Funktion auslösen.
+- [ ] Nicht unterstützte oder funktionslose Bedienelemente entfernen.
+
+### Arbeitspaket 6 — Sony-spezifische Funktionen
+- [ ] Exaktes Sony-Audioausgabe-Auswahlfenster mit „TV-Lautsprecher“ und „Audiosystem“ öffnen.
+- [ ] Bereits fehlgeschlagene Ansätze nicht erneut als Lösung verwenden: SpeakerDialogActivity, SoundSettingActivity, HomeTheatreControl, ACTION_SOUND_SETTINGS.
+- [ ] Keine generische Android-Tonseite als Ersatz.
+- [ ] Sleep-Timer-/BRAVIA-IP-Control-Verbindung am XR-65X94J prüfen.
+- [ ] Timer muss den TV tatsächlich in Standby versetzen; Countdown allein genügt nicht.
+- [ ] Verfügbarkeit und Fehlerzustände sauber anzeigen.
+
+### Arbeitspaket 7 — Continue Watching
+- [ ] Bestehende Watch Next-Abfrage erhalten, solange kein Defekt nachgewiesen ist.
+- [ ] Tatsächliche posterArtUri-Werte und URI-Schemata von Apps am Sony erfassen.
+- [ ] ContentResolver-/HTTPS-/Datei-/Content-URI-Pfade passend behandeln.
+- [ ] Zugriffsrechte, Cache, Decode und finale ImageView-Bindung prüfen.
+- [ ] Echte Provider-Artworks, kein erfundenes Ersatzbild.
+- [ ] Titel, Episode und Fortschritt korrekt darstellen.
+- [ ] Disney+, Prime Video, HBO Max und RTL+ testen, soweit sie Artwork bereitstellen.
+- [ ] Vibe-/Aerial-/Plume-Muster vergleichen, ohne deren Datenquellen ungeprüft vorauszusetzen.
+
+### Arbeitspaket 8 — Weitere Medienfunktionen
+- [ ] Active-Media-Session-Erkennung nur mit erforderlichem Nutzerzugriff einführen.
+- [ ] Transportsteuerung nur dann anzeigen, wenn sie auf dem TV wirklich funktioniert.
+- [ ] YouTube-Abo-Feed als separate, authentifizierte Integration mit ausdrücklicher Zustimmung behandeln; nicht als vorgetäuschte vorhandene Funktion.
+
+### Arbeitspaket 9 — Einstellungen und Funktionsbereinigung
+- [ ] Jeden Schalter, Slider, Shortcut und Menüpunkt gegen reale Wirkung prüfen.
+- [ ] Nicht funktionierende Steuerelemente entfernen.
+- [ ] Einstellungen speichern und nach Neustart wiederherstellen.
+- [ ] D-pad-Bedienbarkeit und verständliche Zustände prüfen.
+- [ ] Fehlerzustände statt stiller Fallbacks anzeigen.
+
+### Arbeitspaket 10 — Hintergrundfarben und Themes
+- [ ] Bereits früher vereinbarte Farbpalette aus Gesprächs-/Projektverlauf rekonstruieren.
+- [ ] Keine Farben oder Hex-Werte erfinden.
+- [ ] Sichtbare Auswahl mit Live-Vorschau.
+- [ ] Farbe konsistent auf Launcher-/Glass-/Control-Center-Flächen anwenden.
+- [ ] Auswahl dauerhaft speichern.
+- [ ] Falls die frühere Palette nicht belegbar ist, vor Implementierung Nutzerklärung einholen.
+
+### Arbeitspaket 11 — Gesamtprüfung und 0.7-Auslieferung
+- [ ] Vollständiger Vergleich mit Beta 0.5 und dem aktuellen Entwicklungszweig.
+- [ ] Code-Review aller geänderten Dateien und Abhängigkeiten.
+- [ ] Keine unbeabsichtigten Regressionen.
+- [ ] Unit-/Instrumentierungs-/UI-Tests ergänzen, soweit praktikabel.
+- [ ] CI-Build erfolgreich.
+- [ ] D-pad-/Remote-Test auf dem Sony XR-65X94J.
+- [ ] Wallpaper- und Video-Test einschließlich Neustart, Netzwerkverlust und App-Wechsel.
+- [ ] Continue-Watching- und Sony-Audio-/Sleep-Timer-Test.
+- [ ] Versionsmetadaten erst jetzt auf 0.7 setzen.
+- [ ] Finale APK erstellen und Hash/Build-Commit dokumentieren.
+- [ ] Erst nach Nutzerabnahme veröffentlichen bzw. mergen.
+
+## 5. Technische Leitplanken
+
+- Zielgerät bleibt Sony XR-65X94J mit Android TV 12.
+- Bestehende Kotlin-/Android-View-Architektur zunächst erhalten. Größere Frameworkwechsel nur mit belegtem Nutzen und gesonderter Kompatibilitätsprüfung.
+- Video-Engine nicht allein nach Features wählen: Codec-Support, Ressourcen, Lebenszyklus und Sony-Verhalten entscheiden.
+- Netzwerkquellen benötigen Timeouts, HTTP-Statusprüfung, saubere Verbindungsfreigabe, Größenlimits und Cache-Strategie.
+- Alle Medienassets benötigen Herkunft, Lizenz, Attribution und möglichst stabile Download-URL.
+- Android-12-Kompatibilität hat Vorrang vor modernen APIs, die erst ab Android 13+ verfügbar sind.
+- Beta 0.5 bleibt unverändert. Kein Merge nach main ohne Freigabe.
+
+## 6. Aktueller Ausgangsbefund
+
+Beim ersten Vergleich der aktuellen Beta-0.6-Quellen wurde festgestellt:
+- `app/build.gradle.kts` trägt weiterhin `versionCode 6` und `versionName 0.6-beta`; das bleibt bis zur finalen 0.7-Auslieferung unverändert.
+- `WallpaperLibrary.kt` enthält derzeit NASA, Wikimedia Commons, Museum Open Access und eine Community-CC0-Videoquelle. Das ist noch keine breit gefächerte, kuratierte Plume-/Aerial-artige Bibliothek.
+- `WallpaperRenderer.kt` verwendet derzeit Android `VideoView`; Looping, stummes Playback und Lifecycle-Gates sind vorhanden, aber Sony-Codec-/Loop-/Resume-Verhalten muss auf dem Gerät bestätigt werden.
+- Der aktuelle Code allein belegt nicht, dass die sichtbare Auswahl, Download-Pipeline und Wiedergabe auf dem Sony funktionieren.
+- Die jüngsten Wallpaper-Änderungen der Beta-0.6-Basis sind nicht als fertig abgenommen zu betrachten.
+
+## 7. Recherchequellen
+
+- Plume Launcher: https://github.com/aradhyas8/Plume_Launcher
+- Aerial Launcher: https://github.com/Gulianrdgd/aerial-tv-launcher
+- Vibe Launcher: https://github.com/maydings/vibe-launcher
+- Glass Launcher: https://github.com/tlfares/GlassLauncher
+- TV Launcher: https://github.com/OddOmens/TVLauncher
+
+Die Recherche dokumentiert die in den jeweiligen READMEs beschriebenen Funktionen. Vor einer Codeübernahme sind aktuelle Quellcodedateien, Lizenztexte, Abhängigkeiten, Commit-Stände und Android-Kompatibilität im jeweiligen Repository zu prüfen.
+
+## 8. Arbeitsprotokoll
+
+Jedes Arbeitspaket erhält einen Eintrag mit:
+- geprüfte Dateien und relevante Ausgangs-Commits,
+- verglichene Referenzprojekte und konkrete übernommene Idee,
+- geänderte Dateien,
+- Tests und Build-Ergebnis,
+- TV-Test-Ergebnis,
+- bekannte Einschränkungen,
+- Status OFFEN / CODE / CI / TV / BLOCKIERT.
+
+Keine Arbeitspakete als erledigt markieren, wenn nur die Oberfläche oder ein Codepfad existiert.
