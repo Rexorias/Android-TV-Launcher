@@ -20,6 +20,7 @@ import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import java.io.File
@@ -206,14 +207,14 @@ class MainActivity : Activity() {
         // The app area has a fixed available width. Each row divides that
         // width evenly across the selected number of columns, so no spare
         // space remains at the right and tile/icon sizes adapt automatically.
-        val appColumns = profilePrefs.getInt("app_columns", 5).coerceIn(4, 5)
+        val appColumns = profilePrefs.getInt("app_columns", 5).coerceIn(2, 6)
         val appRows = visibleApps.chunked(appColumns)
         val screenWidth = resources.displayMetrics.widthPixels
         val rowHorizontalPadding = dp(25) // 5dp left + 20dp right
         val tileGap = dp(12)
         val availableRowWidth = (screenWidth - rowHorizontalPadding).coerceAtLeast(dp(1))
         val tileWidth = ((availableRowWidth - tileGap * (appColumns - 1)) / appColumns).coerceAtLeast(dp(1))
-        val iconSize = (tileWidth * 0.68f).toInt().coerceIn(dp(100), dp(180))
+        val iconSize = (tileWidth * 0.70f).toInt().coerceAtMost((tileWidth - dp(24)).coerceAtLeast(dp(48)))
         val tileHeight = iconSize + dp(24)
         appRows.forEach { rowApps ->
             val row = LinearLayout(this).apply {
@@ -843,36 +844,63 @@ class MainActivity : Activity() {
             setTextColor(0xFFF4F7FA.toInt())
             setPadding(0, dp(14), 0, dp(8))
         })
-        fun addGridSetting(label: String, key: String, min: Int, max: Int, default: Int) {
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-            }
-            val value = TextView(this).apply {
-                textSize = 14f
-                gravity = Gravity.CENTER
-                setTextColor(0xFFF4F7FA.toInt())
-                background = focusTileBackground()
-                isFocusable = true
-                isClickable = true
-                setOnFocusChangeListener { view, focused -> applyGlassFocus(view, focused) }
-                fun refresh() { text = "$label: ${profilePrefs.getInt(key, default).coerceIn(min, max)}  ·  Ändern" }
-                refresh()
-                setOnClickListener {
-                    val current = profilePrefs.getInt(key, default).coerceIn(min, max)
-                    val next = if (current >= max) min else current + 1
-                    profilePrefs.edit().putInt(key, next).putInt("app_page", 0).apply()
-                    refresh()
-                    Toast.makeText(this@MainActivity, "$label auf $next gesetzt. Launcher wird aktualisiert.", Toast.LENGTH_SHORT).show()
+
+        val columnsButton = TextView(this).apply {
+            textSize = 14f
+            gravity = Gravity.CENTER_VERTICAL
+            setTextColor(0xFFF4F7FA.toInt())
+            background = focusTileBackground()
+            setPadding(dp(14), 0, dp(14), 0)
+            isFocusable = true
+            isClickable = true
+            setOnFocusChangeListener { view, focused -> applyGlassFocus(view, focused) }
+        }
+        val dropdown = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
+            setPadding(dp(12), dp(10), dp(12), dp(12))
+            background = focusTileBackground()
+        }
+        val valueLabel = TextView(this).apply {
+            textSize = 14f
+            setTextColor(0xFFF4F7FA.toInt())
+        }
+        val slider = SeekBar(this).apply {
+            max = 4 // values 2 through 6
+            progress = (profilePrefs.getInt("app_columns", 5).coerceIn(2, 6) - 2)
+            isFocusable = true
+            contentDescription = "Apps pro Reihe"
+        }
+        fun refreshColumns(value: Int) {
+            val safeValue = value.coerceIn(2, 6)
+            columnsButton.text = "Apps pro Reihe: $safeValue   ▾"
+            valueLabel.text = "$safeValue Apps pro Reihe"
+        }
+        refreshColumns(slider.progress + 2)
+        slider.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                val columns = progress + 2
+                refreshColumns(columns)
+                if (fromUser) {
+                    profilePrefs.edit().putInt("app_columns", columns).putInt("app_page", 0).apply()
                     renderHome()
                 }
             }
-            row.addView(value, LinearLayout.LayoutParams(-1, dp(46)))
-            panel.addView(row, LinearLayout.LayoutParams(-1, dp(48)).apply { bottomMargin = dp(6) })
+            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+            override fun onStopTrackingTouch(seekBar: SeekBar?) {}
+        })
+        dropdown.addView(valueLabel, LinearLayout.LayoutParams(-1, dp(30)))
+        dropdown.addView(slider, LinearLayout.LayoutParams(-1, dp(48)))
+        columnsButton.setOnClickListener {
+            val show = dropdown.visibility != View.VISIBLE
+            dropdown.visibility = if (show) View.VISIBLE else View.GONE
+            columnsButton.text = "Apps pro Reihe: ${profilePrefs.getInt("app_columns", 5).coerceIn(2, 6)}   ${if (show) "▴" else "▾"}"
+            if (show) slider.requestFocus()
         }
-        addGridSetting("Apps pro Reihe", "app_columns", 4, 5, 5)
+        panel.addView(columnsButton, LinearLayout.LayoutParams(-1, dp(48)).apply { bottomMargin = dp(6) })
+        panel.addView(dropdown, LinearLayout.LayoutParams(-1, dp(94)).apply { bottomMargin = dp(6) })
         panel.addView(TextView(this).apply {
-            text = "Alle installierten Apps werden fortlaufend in weiteren Reihen angezeigt."
+            text = "Die Kacheln passen ihre Größe automatisch an. Alle Reihen nutzen dieselbe Breite; die Anzahl der Reihen ergibt sich aus deinen installierten Apps."
             textSize = 11f
             setTextColor(0xFF91A4B8.toInt())
             setPadding(0, dp(2), 0, dp(6))
