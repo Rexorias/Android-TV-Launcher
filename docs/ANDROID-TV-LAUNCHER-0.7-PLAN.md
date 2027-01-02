@@ -184,6 +184,8 @@ Erste Umsetzung auf `beta-0.7-development`:
 - [x] Handyimport überträgt die ausgewählte Originaldatei direkt; kein Canvas-Zuschnitt und keine JPEG-Neukomprimierung im Browser mehr.
 - [x] JPEG, PNG und WebP werden anhand des tatsächlichen Bildformats gespeichert; Server prüft Bildheader und Größenlimit vor dem Speichern.
 - [x] Persönliche Fotos werden für die Anzeige mit begrenzter Bitmap-Auflösung dekodiert, damit große Handyoriginale nicht vollständig in den TV-RAM geladen werden müssen. Die Originaldatei bleibt unverändert gespeichert.
+- [x] iPhone-HEIC/HEIF-Dateien werden beim Import zusätzlich akzeptiert (Android 12-Gerät unterstützt die HEIF-Decodierung); EXIF-Orientierung wird nur auf der Anzeige-Bitmap angewendet, das gespeicherte Original bleibt unverändert.
+- [x] AndroidX ExifInterface für zuverlässige Ausrichtung anhand der EXIF-Metadaten ergänzt.
 - [x] CI-Build für Originalimport und speicherschonendes Dekodieren erfolgreich (Run #234, Commit `0e3b0735721982e79a1d775b4682c76c6eb35736`).
 - [ ] Insets, Crop, Orientierung und Bildwirkung werden wie vereinbart erst im gemeinsamen Sony-Abschlusstest geprüft.
 
@@ -216,7 +218,7 @@ Erste Umsetzung:
 - [x] Pro Commons-Datei Urheber, konkrete Lizenzbezeichnung, Lizenz-URL soweit vorhanden, Original-URL und Bildabmessungen aus den Metadaten übernehmen; Dateien ohne konkrete Lizenzangabe werden nicht in die Galerie aufgenommen.
 - [x] Die Kategorien wurden anhand der tatsächlichen Wikimedia-Commons-Kategorien geprüft. Referenzen: https://commons.wikimedia.org/wiki/Category:Underwater_photographs_of_aquaria, https://commons.wikimedia.org/wiki/Category:Fireplaces_with_fire, https://commons.wikimedia.org/wiki/Category:Quality_images_of_landscapes und https://commons.wikimedia.org/wiki/Category:Cityscapes.
 - [x] Pexels nicht als direkte Wallpaper-Weiterverteilungsquelle verwenden: Die Pexels-Lizenz untersagt die Weiterverteilung auf anderen Stockfoto-/Wallpaper-Plattformen. Referenz: https://www.pexels.com/de-de/license/.
-- [ ] CI-Build der Galerie-/Metadatenänderungen (letzte CI-Rückmeldung für frühere Metadatenänderung noch in Arbeit; finaler Lauf für den neuesten Stand wird geprüft).
+- [ ] CI-Build der Galerie-/Metadatenänderungen und des iPhone-HEIC-/EXIF-Imports (finaler Lauf für den neuesten Stand wird geprüft).
 - [ ] Zusätzliche hochwertige Foto-/Videoquellen für Natur und Städte prüfen; Lizenz, Originalauflösung, direkte Download-URL und Codec müssen vor Integration bestätigt werden.
 - [ ] Sony-Decoder-/Video- und Galerieprüfung ausschließlich im gebündelten Abschlusstest.
 
