@@ -623,8 +623,8 @@ class MainActivity : Activity() {
                 setOnClickListener {
                     profilePrefs.edit().putString("glass_style", style.name).apply()
                     refreshGlassSurfaces()
-                    row.childrenSnapshot().forEachIndexed { index, child ->
-                        child.background = controlSurfaceBackground(styles[index].first == style)
+                    for (index in 0 until row.childCount) {
+                        row.getChildAt(index).background = controlSurfaceBackground(styles[index].first == style)
                     }
                 }
             }
