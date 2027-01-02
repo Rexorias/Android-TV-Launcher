@@ -2,6 +2,15 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
 }
+
+val releaseStoreFile = layout.buildDirectory.file("release-signing/android-tv-launcher-release.jks")
+val releaseStorePassword = System.getenv("ANDROID_TV_RELEASE_STORE_PASSWORD")
+val releaseKeyPassword = System.getenv("ANDROID_TV_RELEASE_KEY_PASSWORD")
+val releaseKeyAlias = System.getenv("ANDROID_TV_RELEASE_KEY_ALIAS") ?: "launcher-release"
+val releaseSigningReady = !releaseStorePassword.isNullOrBlank() &&
+    !releaseKeyPassword.isNullOrBlank() &&
+    releaseStoreFile.get().asFile.exists()
+
 android {
     namespace = "de.rexorias.androidtvlauncher"
     compileSdk = 35
@@ -11,6 +20,25 @@ android {
         targetSdk = 35
         versionCode = 6
         versionName = "0.6-beta"
+    }
+    signingConfigs {
+        if (releaseSigningReady) {
+            create("release") {
+                storeFile = releaseStoreFile.get().asFile
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+    buildTypes {
+        getByName("release") {
+            if (releaseSigningReady) {
+                signingConfig = signingConfigs.getByName("release")
+            } else {
+                isMinifyEnabled = false
+            }
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
