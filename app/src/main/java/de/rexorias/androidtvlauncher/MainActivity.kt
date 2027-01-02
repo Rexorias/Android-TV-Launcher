@@ -203,10 +203,17 @@ class MainActivity : Activity() {
         val appOrder = savedOrder.withIndex().associate { it.value to it.index }
         val visibleApps = catalog.loadApps().filterNot { it.packageName in hiddenPackages }
             .sortedWith(compareBy<LauncherApp> { appOrder[it.packageName] ?: Int.MAX_VALUE }.thenBy { it.title.lowercase() })
-        // Apple TV-inspired app grid: five apps per row, continuing vertically
-        // through the complete catalogue. Continue Watching remains below the grid.
-        val appColumns = 5
+        // The app area has a fixed available width. Each row divides that
+        // width evenly across the selected number of columns, so no spare
+        // space remains at the right and tile/icon sizes adapt automatically.
+        val appColumns = profilePrefs.getInt("app_columns", 5).coerceIn(4, 5)
         val appRows = visibleApps.chunked(appColumns)
+        val screenWidth = resources.displayMetrics.widthPixels
+        val rowHorizontalPadding = dp(25) // 5dp left + 20dp right
+        val tileGap = dp(12)
+        val availableRowWidth = (screenWidth - rowHorizontalPadding).coerceAtLeast(dp(1))
+        val tileWidth = ((availableRowWidth - tileGap * (appColumns - 1)) / appColumns).coerceAtLeast(dp(1))
+        val iconSize = (tileWidth - dp(24)).coerceIn(dp(72), dp(116))
         appRows.forEach { rowApps ->
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -235,15 +242,15 @@ class MainActivity : Activity() {
                     scaleType = ImageView.ScaleType.FIT_CENTER
                     contentDescription = app.title
                     isFocusable = false
-                    // Let the actual app artwork dominate the tile instead of
-                    // leaving a wide glass frame around a small logo.
-                }, FrameLayout.LayoutParams(dp(116), dp(116), Gravity.CENTER))
-                row.addView(tile, LinearLayout.LayoutParams(dp(148), dp(124)).apply {
-                    if (appIndex < rowApps.lastIndex) marginEnd = dp(12)
+                }, FrameLayout.LayoutParams(iconSize, iconSize, Gravity.CENTER))
+                row.addView(tile, LinearLayout.LayoutParams(tileWidth, dp(124)).apply {
+                    if (appIndex < rowApps.lastIndex) marginEnd = tileGap
                 })
             }
             repeat(appColumns - rowApps.size) {
-                row.addView(View(this), LinearLayout.LayoutParams(dp(132), dp(1)))
+                row.addView(View(this), LinearLayout.LayoutParams(tileWidth, dp(1)).apply {
+                    if (it < appColumns - rowApps.size - 1) marginEnd = tileGap
+                })
             }
             content.addView(row, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(140)
@@ -276,7 +283,11 @@ class MainActivity : Activity() {
             descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
             addView(controlPanel, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
-        root.addView(controlScroll, FrameLayout.LayoutParams(dp(380), FrameLayout.LayoutParams.MATCH_PARENT, Gravity.END))
+        root.addView(controlScroll, FrameLayout.LayoutParams(dp(380), FrameLayout.LayoutParams.MATCH_PARENT, Gravity.END).apply {
+            topMargin = dp(24)
+            bottomMargin = dp(24)
+            marginEnd = dp(24)
+        })
 
         setContentView(root)
         loadSelectedWallpaper()
