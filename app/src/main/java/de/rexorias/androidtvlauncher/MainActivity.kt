@@ -1140,7 +1140,7 @@ class MainActivity : Activity() {
         form.addView(ipInput)
         form.addView(keyInput)
         form.addView(TextView(this).apply {
-            text = "Der Schlüssel wird nur lokal auf diesem Fernseher gespeichert. Verbindung nur im eigenen vertrauenswürdigen Heimnetz verwenden."
+            text = "Am TV zuerst Einstellungen → Netzwerk → Heimnetzwerk einrichten → IP-Steuerung öffnen. Authentifizierung auf „Normal und Pre-Shared Key“ stellen und dort einen Schlüssel festlegen. Anschließend IP-Adresse und denselben Schlüssel hier eintragen. Beide Geräte müssen im selben vertrauenswürdigen Heimnetz sein."
             textSize = 11f
             setTextColor(0xFF9EADBD.toInt())
             setPadding(0, dp(8), 0, 0)
