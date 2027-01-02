@@ -136,8 +136,28 @@ class MainActivity : Activity() {
     }
 
     private fun renderHome() {
-        val root = FrameLayout(this)
-        root.setBackgroundColor(0xFF10151D.toInt())
+        val root = FrameLayout(this).apply {
+            setBackgroundColor(0xFF10151D.toInt())
+            clipChildren = false
+            clipToPadding = false
+        }
+        // Keep the selected wallpaper as a true edge-to-edge screen backdrop.
+        // App rows, top controls and Continue Watching render above this layer.
+        wallpaperHero = WallpaperRenderer(this).apply {
+            contentDescription = "Ausgewähltes Hintergrundbild"
+        }
+        root.addView(wallpaperHero, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+        ))
+        root.addView(View(this).apply {
+            isClickable = false
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(0x22101824, 0x33101824, 0xB8101722.toInt(), 0xF2101722.toInt())
+            )
+        }, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+        ))
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(24), 0, dp(24), dp(24))
@@ -181,24 +201,13 @@ class MainActivity : Activity() {
         }
         topBar.addView(controlButton, LinearLayout.LayoutParams(dp(48), dp(48)))
         val hero = FrameLayout(this).apply {
-            setBackgroundColor(0xFF10151D.toInt())
+            setBackgroundColor(android.graphics.Color.TRANSPARENT)
+            clipChildren = false
+            clipToPadding = false
         }
-        wallpaperHero = WallpaperRenderer(this).apply {
-            contentDescription = "Ausgewähltes Hintergrundbild"
-        }
-        hero.addView(wallpaperHero, FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
-        ))
         hero.addView(topBar, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, dp(58), Gravity.TOP
         ))
-        hero.addView(View(this).apply {
-            isClickable = false
-            background = android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(0x00000000, 0x33101824, 0xC8101722.toInt(), 0xFF10151D.toInt())
-            )
-        }, FrameLayout.LayoutParams(-1, dp(205), Gravity.BOTTOM))
         content.addView(hero, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, dp(380)
         ).apply {
