@@ -1172,13 +1172,15 @@ class MainActivity : Activity() {
                             .putString("sleep_timer_code", info.sleepTimerCode)
                             .apply()
                         runOnUiThread {
+                            val modelLabel = listOfNotNull(info.modelName, info.model).distinct().joinToString(" · ")
+                                .ifBlank { "Sony BRAVIA" }
                             status.text = when {
                                 info.sleepTimerCode == null ->
-                                    "Verbunden, aber Sony meldet keinen Sleep-Timer-Befehl. Wir prüfen einen alternativen Weg."
+                                    "$modelLabel verbunden, aber Sony meldet keinen Sleep-Timer-Befehl. Ein alternativer Weg wird geprüft."
                                 info.sleepTimerCode == info.powerOffCode ->
-                                    "Verbunden. Sony meldet SleepTimer, aber derselbe Code ist auch PowerOff/Sleep. Wir senden ihn nicht blind, damit der Fernseher nicht sofort ausgeht."
+                                    "$modelLabel verbunden. Sony meldet SleepTimer, aber derselbe Code ist auch PowerOff/Sleep. Er wird nicht blind gesendet, damit der Fernseher nicht sofort ausgeht."
                                 else ->
-                                    "Verbunden. Sony meldet einen eigenen Sleep-Timer-Befehl. Nächster Schritt: Menüverhalten testen."
+                                    "$modelLabel verbunden. Sony meldet einen eigenen Sleep-Timer-Befehl. Menüverhalten noch nicht bestätigt."
                             }
                             Toast.makeText(this, "Sony-Verbindung erfolgreich geprüft.", Toast.LENGTH_LONG).show()
                             dialog.dismiss()
