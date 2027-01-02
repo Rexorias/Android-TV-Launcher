@@ -667,24 +667,6 @@ class MainActivity : Activity() {
             isFocusable = true
             descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
         }
-        panel.addView(TextView(this).apply {
-            text = "KONTROLLZENTRUM"
-            textSize = 11f
-            letterSpacing = 0.16f
-            setTextColor(0xFF91A6BA.toInt())
-        })
-        panel.addView(TextView(this).apply {
-            text = "Alles im Griff."
-            textSize = 25f
-            setTextColor(0xFFF5F8FC.toInt())
-            setPadding(0, dp(5), 0, dp(3))
-        })
-        panel.addView(TextView(this).apply {
-            text = "Geräte und Launcher schnell steuern"
-            textSize = 12f
-            setTextColor(0xFF9EADBD.toInt())
-            setPadding(0, 0, 0, dp(18))
-        })
         addControlTileGrid(panel)
         panel.addView(TextView(this).apply {
             text = "LAUNCHER"
@@ -733,46 +715,56 @@ class MainActivity : Activity() {
         val quickActions = listOf(
             Triple("⌁", "WLAN", Settings.ACTION_WIFI_SETTINGS),
             Triple("◉", "Bluetooth", Settings.ACTION_BLUETOOTH_SETTINGS),
-            Triple("♫", "Ton", "launcher.audio_output")
+            Triple("♫", "Ton", "launcher.audio_output"),
+            Triple("▣", "Bild", Settings.ACTION_DISPLAY_SETTINGS)
         )
-        val quickRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+        val quickGrid = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
         }
-        quickActions.forEachIndexed { index, action ->
-            val tile = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER
-                setPadding(dp(5), dp(8), dp(5), dp(7))
-                background = controlSurfaceBackground(false)
-                isFocusable = true
-                isClickable = true
-                contentDescription = when (action.first) {
-                    "⌁" -> "WLAN und Netzwerk"
-                    "◉" -> "Bluetooth-Geräte verbinden"
-                    else -> "Ton und Audioausgabe"
-                }
-                setOnClickListener { openSystemSettings(action.third) }
-                setOnFocusChangeListener { view, focused -> applyGlassFocus(view, focused) }
-                addView(TextView(this@MainActivity).apply {
-                    text = action.first
-                    textSize = 20f
-                    gravity = Gravity.CENTER
-                    setTextColor(0xFFEAF3FC.toInt())
-                }, LinearLayout.LayoutParams(-1, dp(27)))
-                addView(TextView(this@MainActivity).apply {
-                    text = action.second
-                    textSize = 10.5f
-                    gravity = Gravity.CENTER
-                    setTextColor(0xFFB8C7D6.toInt())
-                    maxLines = 1
-                }, LinearLayout.LayoutParams(-1, dp(20)))
+        quickActions.chunked(2).forEach { actions ->
+            val quickRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
             }
-            quickRow.addView(tile, LinearLayout.LayoutParams(0, dp(62), 1f).apply {
-                if (index > 0) marginStart = dp(7)
+            actions.forEach { action ->
+                val tile = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER
+                    setPadding(dp(5), dp(7), dp(5), dp(6))
+                    background = controlSurfaceBackground(false)
+                    isFocusable = true
+                    isClickable = true
+                    contentDescription = when (action.second) {
+                        "WLAN" -> "WLAN und Netzwerk"
+                        "Bluetooth" -> "Bluetooth-Geräte verbinden"
+                        "Ton" -> "Ton und Audioausgabe"
+                        else -> "Bild- und Anzeigeeinstellungen"
+                    }
+                    setOnClickListener { openSystemSettings(action.third) }
+                    setOnFocusChangeListener { view, focused -> applyGlassFocus(view, focused) }
+                    addView(TextView(this@MainActivity).apply {
+                        text = action.first
+                        textSize = 20f
+                        gravity = Gravity.CENTER
+                        setTextColor(0xFFEAF3FC.toInt())
+                    }, LinearLayout.LayoutParams(-1, dp(27)))
+                    addView(TextView(this@MainActivity).apply {
+                        text = action.second
+                        textSize = 10.5f
+                        gravity = Gravity.CENTER
+                        setTextColor(0xFFB8C7D6.toInt())
+                        maxLines = 1
+                    }, LinearLayout.LayoutParams(-1, dp(20)))
+                }
+                quickRow.addView(tile, LinearLayout.LayoutParams(0, dp(58), 1f).apply {
+                    if (quickRow.childCount > 0) marginStart = dp(7)
+                })
+            }
+            quickGrid.addView(quickRow, LinearLayout.LayoutParams(-1, dp(62)).apply {
+                if (quickGrid.childCount > 0) topMargin = dp(7)
             })
         }
-        panel.addView(quickRow, LinearLayout.LayoutParams(-1, dp(62)))
+        panel.addView(quickGrid, LinearLayout.LayoutParams(-1, dp(131)))
 
         panel.addView(TextView(this).apply {
             text = "EINSTELLUNGEN"
