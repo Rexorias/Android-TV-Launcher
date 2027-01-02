@@ -231,13 +231,6 @@ class MainActivity : Activity() {
         // through the complete catalogue. Continue Watching remains below the grid.
         val appColumns = 5
         val appRows = visibleApps.chunked(appColumns)
-        content.addView(TextView(this).apply {
-            text = "Apps"
-            textSize = 21f
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
-            setTextColor(0xFFF5F7FA.toInt())
-            setPadding(dp(2), dp(13), 0, dp(2))
-        })
         appRows.forEach { rowApps ->
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -266,7 +259,7 @@ class MainActivity : Activity() {
                     scaleType = ImageView.ScaleType.FIT_CENTER
                     contentDescription = app.title
                     isFocusable = false
-                }, FrameLayout.LayoutParams(dp(76), dp(76), Gravity.CENTER))
+                }, FrameLayout.LayoutParams(dp(94), dp(94), Gravity.CENTER))
                 row.addView(tile, LinearLayout.LayoutParams(dp(132), dp(104)).apply {
                     if (appIndex < rowApps.lastIndex) marginEnd = dp(14)
                 })
@@ -1291,27 +1284,29 @@ class MainActivity : Activity() {
 
     private fun animateAppFocus(view: View, focused: Boolean) {
         view.background = appTileBackground(focused)
-        view.elevation = if (focused) dp(12).toFloat() else dp(2).toFloat()
+        val shadowsEnabled = currentPreset != PerformancePreset.CUSTOM || customProfile().shadows
+        view.animate().cancel()
         if (!effects().appTransitions) {
-            view.animate().cancel()
-            view.alpha = if (focused) 1f else 0.88f
-            view.scaleX = if (focused) 1.06f else 1f
-            view.scaleY = if (focused) 1.06f else 1f
+            view.alpha = 1f
+            view.scaleX = 1f
+            view.scaleY = 1f
             view.translationX = 0f
-            view.elevation = if (focused) dp(10).toFloat() else 0f
+            view.translationY = 0f
+            view.translationZ = 0f
+            view.elevation = if (focused && shadowsEnabled) dp(8).toFloat() else 0f
             return
         }
-        view.animate().cancel()
         view.animate()
-            .alpha(if (focused) 1f else 0.88f)
-            .scaleX(if (focused) 1.055f else 1f)
-            .scaleY(if (focused) 1.055f else 1f)
-            .translationX(if (focused) dp(5).toFloat() else 0f)
-            .setDuration(if (focused) 190L else 150L)
+            .alpha(1f)
+            .scaleX(if (focused) 1.035f else 1f)
+            .scaleY(if (focused) 1.035f else 1f)
+            .translationX(0f)
+            .translationY(if (focused) -dp(2).toFloat() else 0f)
+            .setDuration(if (focused) 170L else 130L)
             .setInterpolator(android.view.animation.DecelerateInterpolator())
             .withLayer()
             .start()
-        view.elevation = if (focused) dp(12).toFloat() else 0f
+        view.elevation = if (focused && shadowsEnabled) dp(8).toFloat() else 0f
     }
 
     private fun applyGlassFocus(view: View, focused: Boolean) {
@@ -1561,12 +1556,12 @@ class MainActivity : Activity() {
 
     private fun appTileBackground(focused: Boolean = false) = android.graphics.drawable.GradientDrawable(
         android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-        if (focused) intArrayOf(0xDD526B83.toInt(), 0xDD344A61.toInt())
-        else intArrayOf(0x552B3B4D, 0x33202C3A, 0x442E4052)
+        if (focused) intArrayOf(0x24FFFFFF, 0x12FFFFFF)
+        else intArrayOf(0x0FFFFFFF, 0x08FFFFFF)
     ).apply {
         shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-        cornerRadius = dp(if (focused) 25 else 22).toFloat()
-        setStroke(dp(if (focused) 2 else 1), if (focused) 0xFFF3F8FC.toInt() else 0x668FAAC2)
+        cornerRadius = dp(20).toFloat()
+        setStroke(dp(1), if (focused) 0xCCF3F8FC.toInt() else 0x338FAAC2)
     }
 
     private fun controlPanelBackground(): android.graphics.drawable.Drawable {
