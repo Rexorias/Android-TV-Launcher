@@ -1604,9 +1604,7 @@ class MainActivity : Activity() {
                 if (!cached.isFile || cached.length() == 0L) {
                     val temporary = File(cacheDir, "$digest.part")
                     try {
-                        contentResolver.openInputStream(Uri.parse(uri))?.use { input ->
-                            temporary.outputStream().buffered().use { output -> input.copyTo(output) }
-                        } ?: throw IllegalStateException("Poster-Quelle nicht lesbar")
+                        copyWatchNextPosterToFile(Uri.parse(uri), temporary)
                         if (!temporary.renameTo(cached)) {
                             temporary.copyTo(cached, overwrite = true)
                             temporary.delete()
@@ -1645,6 +1643,58 @@ class MainActivity : Activity() {
                 else bitmap.recycle()
             }
         }.start()
+    }
+
+    /**
+     * Watch Next poster URIs are provider-owned and may be content:// or
+     * network URLs. Resolve only explicitly supported schemes, bound network
+     * time and bytes, and never let a provider URI write an unbounded cache file.
+     */
+    private fun copyWatchNextPosterToFile(uri: Uri, destination: File) {
+        val scheme = uri.scheme?.lowercase()
+        val input = when (scheme) {
+            "content", "file" -> contentResolver.openInputStream(uri)
+                ?: throw IllegalStateException("Poster-Quelle nicht lesbar")
+            "https", "http" -> {
+                val connection = (java.net.URL(uri.toString()).openConnection() as java.net.HttpURLConnection).apply {
+                    connectTimeout = 7000
+                    readTimeout = 10000
+                    instanceFollowRedirects = false
+                    setRequestProperty("User-Agent", "RexoriasAndroidTVLauncher/0.7")
+                }
+                val status = connection.responseCode
+                if (status !in 200..299) {
+                    connection.disconnect()
+                    throw IllegalStateException("Poster-Server antwortet mit HTTP $status")
+                }
+                if (connection.contentLengthLong > MAX_WATCH_NEXT_POSTER_BYTES) {
+                    connection.disconnect()
+                    throw IllegalStateException("Poster ist größer als erlaubt")
+                }
+                object : java.io.FilterInputStream(connection.inputStream) {
+                    override fun close() {
+                        try { super.close() } finally { connection.disconnect() }
+                    }
+                }
+            }
+            else -> throw IllegalArgumentException("Nicht unterstütztes Poster-URI-Schema")
+        }
+        input.use { source ->
+            destination.outputStream().buffered().use { output ->
+                val buffer = ByteArray(16 * 1024)
+                var total = 0L
+                while (true) {
+                    val count = source.read(buffer)
+                    if (count < 0) break
+                    total += count
+                    if (total > MAX_WATCH_NEXT_POSTER_BYTES) {
+                        throw IllegalStateException("Poster ist größer als erlaubt")
+                    }
+                    output.write(buffer, 0, count)
+                }
+                if (total == 0L) throw IllegalStateException("Poster ist leer")
+            }
+        }
     }
 
     private fun requestWatchNextPermissionIfNeeded() {
@@ -1727,4 +1777,8 @@ class MainActivity : Activity() {
 
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density).toInt()
+
+    private companion object {
+        const val MAX_WATCH_NEXT_POSTER_BYTES = 12L * 1024L * 1024L
+    }
 }
