@@ -335,6 +335,7 @@ class WallpaperLibrary(context: Context) {
             .replace("&amp;", "&").replace(Regex("\\s+"), " ").trim()
 
     companion object {
+        const val DEFAULT_WALLPAPER_URL = "https://assets.science.nasa.gov/content/dam/science/cds/svs/a030000/a031100/a031186/eta-carina-cliffs_00468.png"
         private const val KEY_SELECTED_URL = "selected_url"
         private const val KEY_SELECTED_TITLE = "selected_title"
         private const val KEY_SELECTED_ARTIST = "selected_artist"
