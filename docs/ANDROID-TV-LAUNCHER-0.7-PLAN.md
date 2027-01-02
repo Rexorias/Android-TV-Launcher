@@ -308,7 +308,7 @@ Erste Umsetzung:
 - [x] Poster bleiben gesampelt dekodiert und im bestehenden begrenzten Cache abgelegt.
 - [x] URI-Schema wird explizit geprüft; unbekannte Schemes werden nicht geöffnet.
 - [x] Kein Fake-Service-Logo als Poster-Fallback; ohne Poster bleibt die neutrale Kartenfläche.
-- [ ] CI-Build des neuen Poster-Laders.
+- [ ] CI-Build des neuen Poster-Laders (Run #257 läuft).
 - [ ] Tatsächliche posterArtUri-Werte und URI-Schemata von Apps am Sony erfassen (nur im gebündelten Abschlusstest).
 - [ ] Zugriffsrechte, Cache und finale ImageView-Bindung auf dem Gerät prüfen.
 - [ ] Disney+, Prime Video, HBO Max und RTL+ testen, soweit sie Artwork bereitstellen.
