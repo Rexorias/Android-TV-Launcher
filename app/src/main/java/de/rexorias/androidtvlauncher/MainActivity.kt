@@ -974,8 +974,10 @@ class MainActivity : Activity() {
             }
             override fun onStartTrackingTouch(seekBar: SeekBar?) {}
             override fun onStopTrackingTouch(seekBar: SeekBar?) {
-                // Rebuild only after the user releases the slider. Rebuilding
-                // while dragging would detach the control and cause clipping.
+                // Rebuild only after the user releases the slider. The new
+                // home view replaces the entire control center hierarchy.
+                controlCenterOpen = false
+                controlCenterReturnFocus = null
                 renderHome()
             }
         })
@@ -984,7 +986,7 @@ class MainActivity : Activity() {
         columnsButton.setOnClickListener {
             val show = dropdown.visibility != View.VISIBLE
             dropdown.visibility = if (show) View.VISIBLE else View.GONE
-            columnsButton.text = "Apps pro Reihe: ${profilePrefs.getInt("app_columns", 5).coerceIn(2, 6)}   ${if (show) "▴" else "▾"}"
+            columnsButton.text = "Apps pro Reihe: ${profilePrefs.getInt("app_columns", 5).coerceIn(4, 5)}   ${if (show) "▴" else "▾"}"
             if (show) slider.requestFocus()
         }
         panel.addView(columnsButton, LinearLayout.LayoutParams(-1, dp(48)).apply { bottomMargin = dp(6) })
