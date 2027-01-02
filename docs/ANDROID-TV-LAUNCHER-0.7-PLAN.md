@@ -268,7 +268,8 @@ Erste Umsetzung:
 - [x] Beim Schließen des Control Centers wird der vorherige D-pad-Fokus wiederhergestellt.
 - [x] App-Spaltensteuerung an die bestätigten vier-/fünfspaltigen Layouts angepasst; inkonsistente Werte 2–6 entfernt.
 - [x] Neuaufbau des Startbildschirms nach Änderung der Spaltenzahl setzt den Control-Center-Zustand sauber zurück.
-- [ ] CI-Build der Control-Center-Änderungen.
+- [x] CI-Build der Control-Center-Grundbereinigung erfolgreich (Run #251, Commit `a3600d94ea7e404750221a9a146008657b42beea`) und Planaktualisierung erfolgreich (Run #252).
+- [ ] CI-Build mit sichtbar eingebundener Sony-Verbindungseinrichtung und Modellabfrage (Run #253 und Folgecommits laufen).
 - [ ] Position, Clipping und Animation, vollständige Fernbedienungsnavigation, Scrollverhalten, Glasflächen und Sony-Systemdialoge werden ausschließlich im gebündelten Abschlusstest geprüft.
 
 Noch offen:
@@ -276,12 +277,26 @@ Noch offen:
 - [ ] Sleep-Timer muss in der finalen Gesamtprüfung auf echte Standby-Wirkung geprüft werden; der Countdown allein reicht nicht.
 
 ### Arbeitspaket 6 — Sony-spezifische Funktionen
+Status: **CODE** (Modell-/Firmwareprüfung und Sony-Abschlusstest ausstehend)
+
+Recherche- und Implementierungsstand:
+- [x] Vorhandenen Sony-IP-Control-Prototyp und frühere Fehlversuche geprüft.
+- [x] Sony-Verbindungseinrichtung in das Control Center eingebunden; IP-Adresse und Pre-Shared Key werden abgefragt.
+- [x] Einrichtungstext nennt den Weg über Einstellungen → Netzwerk → Heimnetzwerk einrichten → IP-Steuerung und die Authentifizierung „Normal und Pre-Shared Key“.
+- [x] Verbindung prüft jetzt zusätzlich per `getSystemInformation` Modellname und Modellkennung und fragt die Remote-Kommandoliste ab.
+- [x] SleepTimer-IRCC-Code wird nur erkannt und mit PowerOff/Sleep verglichen; bei identischem Code wird er ausdrücklich nicht gesendet.
+- [ ] CI-Build der sichtbaren Verbindungseinrichtung und Modellabfrage.
+- [ ] Auf dem XR-65X94J prüfen, ob `getSystemInformation`, `getRemoteControllerInfo` und IRCC-IP mit PSK erreichbar sind.
 - [ ] Exaktes Sony-Audioausgabe-Auswahlfenster mit „TV-Lautsprecher“ und „Audiosystem“ öffnen.
 - [ ] Bereits fehlgeschlagene Ansätze nicht erneut als Lösung verwenden: SpeakerDialogActivity, SoundSettingActivity, HomeTheatreControl, ACTION_SOUND_SETTINGS.
 - [ ] Keine generische Android-Tonseite als Ersatz.
-- [ ] Sleep-Timer-/BRAVIA-IP-Control-Verbindung am XR-65X94J prüfen.
-- [ ] Timer muss den TV tatsächlich in Standby versetzen; Countdown allein genügt nicht.
-- [ ] Verfügbarkeit und Fehlerzustände sauber anzeigen.
+- [ ] Sleep-Timer muss den TV tatsächlich in Standby versetzen; Countdown allein genügt nicht.
+- [ ] Native Timer-Auswahl oder sicherer assistierter Ablauf muss am Sony bestätigt werden.
+
+Technische Grenze:
+- Sony dokumentiert für BRAVIA Professional Displays REST-Endpunkte wie `setSoundSettings(outputTerminal)` und `setPowerStatus(false)`. Diese Pro-Display-Dokumentation ist kein Nachweis, dass der Consumer XR-65X94J dieselben Endpunkte anbietet. Sie werden deshalb nicht ungeprüft eingebaut.
+- Für Consumer-BRAVIA-Android-TVs ist der lokale JSON-RPC-/IRCC-IP-Weg mit PSK über `/sony/system` und `/sony/IRCC` ein dokumentierter Community-/Integrationsansatz. Die konkrete Modellunterstützung wird per Laufzeitabfrage und finalem Gerätetest verifiziert.
+- Quellen: https://pro-bravia.sony.net/remote-display-control/rest-api/reference/ ; https://pro-bravia.sony.net/remote-display-control/ircc-ip/ ; https://github.com/waynehaffenden/bravia ; https://github.com/NextDom/plugin-sonybravia.
 
 ### Arbeitspaket 7 — Continue Watching
 - [ ] Bestehende Watch Next-Abfrage erhalten, solange kein Defekt nachgewiesen ist.
