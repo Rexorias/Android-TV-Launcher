@@ -6,8 +6,6 @@ import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
-import android.os.Handler
-import android.os.Looper
 import android.os.Bundle
 import android.net.Uri
 import android.provider.Settings
@@ -45,23 +43,9 @@ class MainActivity : Activity() {
     private val profilePrefs by lazy { getSharedPreferences("launcher_profile", MODE_PRIVATE) }
     private var currentPreset: PerformancePreset = PerformancePreset.MINI
     private val animationPickerRequest = 4201
-    private val sleepTimer by lazy { SleepTimer(this) }
-    private val sonyPrefs by lazy { getSharedPreferences("sony_bravia_control", MODE_PRIVATE) }
     private var phoneImportServer: PhoneImportServer? = null
-    private val timerHandler = Handler(Looper.getMainLooper())
-    private var sleepStatus: TextView? = null
-    private var sleepQuickIndex = -1
-    private var sleepQuickDetail: TextView? = null
-    private val timerTicker = object : Runnable {
-        override fun run() {
-            renderSleepTimerStatus()
-            if (sleepTimer.isRunning()) timerHandler.postDelayed(this, 1000L)
-        }
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        sleepQuickIndex = profilePrefs.getInt("sleep_quick_index", -1).coerceIn(-1, 5)
         window.decorView.setBackgroundColor(0xFF10151D.toInt())
         currentPreset = runCatching { PerformancePreset.valueOf(profilePrefs.getString("preset", "MEDIUM") ?: "MEDIUM") }.getOrDefault(PerformancePreset.MINI)
         renderHome()
@@ -229,7 +213,7 @@ class MainActivity : Activity() {
             .sortedWith(compareBy<LauncherApp> { appOrder[it.packageName] ?: Int.MAX_VALUE }.thenBy { it.title.lowercase() })
         // Keep the compact five-column presentation from the approved Beta 0.5
         // layout. Four columns remain available as the only alternate density.
-        val appColumns = profilePrefs.getInt("app_columns", 5).coerceIn(4, 5)
+        val appColumns = 5
         val appRows = visibleApps.chunked(appColumns)
         val tileGap = dp(10)
         val tileHeight = dp(96)
@@ -803,9 +787,6 @@ class MainActivity : Activity() {
             setPadding(0, dp(20), 0, dp(8))
         })
         addHiddenAppsSection(panel)
-        addAppGridSection(panel)
-        addSleepTimerSection(panel)
-        addSonySleepTimerSection(panel)
         addWallpaperPerformanceSection(panel)
         addBackgroundColorSection(panel)
         addControlAction(panel, "Alle Einstellungen", "Systemeinstellungen des Fernsehers öffnen", Settings.ACTION_SETTINGS)
@@ -921,7 +902,6 @@ class MainActivity : Activity() {
                 setOnClickListener {
                     when (entry.third) {
                         "launcher.wallpaper" -> chooseWallpaperSource()
-                        "launcher.sleep_cycle" -> cycleSleepTimer()
                         else -> openSystemSettings(entry.third)
                     }
                 }
@@ -935,10 +915,7 @@ class MainActivity : Activity() {
                         maxLines = 1
                     })
                     addView(TextView(this@MainActivity).apply {
-                        text = if (entry.third == "launcher.sleep_cycle") {
-                            sleepQuickDetail = this
-                            if (sleepTimer.isRunning()) "Timer läuft" else entry.second
-                        } else entry.second
+                        text = entry.second
                         textSize = 10.5f
                         setTextColor(0xFF91A4B8.toInt())
                         setPadding(0, dp(3), 0, 0)
@@ -956,307 +933,6 @@ class MainActivity : Activity() {
                 bottomMargin = dp(6)
             })
         }
-    }
-
-    private fun cycleSleepTimer() {
-        val presets = listOf(15, 30, 45, 60, 90, 120)
-        sleepQuickIndex += 1
-        if (sleepQuickIndex >= presets.size) {
-            sleepTimer.cancel()
-            sleepQuickIndex = -1
-            profilePrefs.edit().putInt("sleep_quick_index", sleepQuickIndex).apply()
-            timerHandler.removeCallbacks(timerTicker)
-            renderSleepTimerStatus()
-            sleepQuickDetail?.text = "15 Minuten starten"
-            Toast.makeText(this, "Sleep-Timer ausgeschaltet", Toast.LENGTH_SHORT).show()
-            return
-        }
-        val minutes = presets[sleepQuickIndex]
-        profilePrefs.edit().putInt("sleep_quick_index", sleepQuickIndex).apply()
-        if (sleepTimer.start(minutes)) {
-            timerHandler.removeCallbacks(timerTicker)
-            renderSleepTimerStatus()
-            timerHandler.post(timerTicker)
-            sleepQuickDetail?.text = "Aktiv · $minutes Minuten"
-            Toast.makeText(this, "Sleep-Timer: $minutes Minuten", Toast.LENGTH_SHORT).show()
-        } else {
-            sleepQuickIndex = -1
-            profilePrefs.edit().putInt("sleep_quick_index", sleepQuickIndex).apply()
-            Toast.makeText(this, "Sleep-Timer konnte nicht gestartet werden", Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    private fun addAppGridSection(panel: LinearLayout) {
-        panel.addView(TextView(this).apply {
-            text = "App-Anordnung"
-            textSize = 19f
-            setTextColor(0xFFF4F7FA.toInt())
-            setPadding(0, dp(14), 0, dp(8))
-        })
-
-        val columnsButton = TextView(this).apply {
-            textSize = 14f
-            gravity = Gravity.CENTER_VERTICAL
-            setTextColor(0xFFF4F7FA.toInt())
-            background = focusTileBackground()
-            setPadding(dp(14), 0, dp(14), 0)
-            isFocusable = true
-            isClickable = true
-            setOnFocusChangeListener { view, focused -> applyGlassFocus(view, focused) }
-        }
-        val dropdown = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            visibility = View.GONE
-            setPadding(dp(12), dp(10), dp(12), dp(12))
-            background = focusTileBackground()
-        }
-        val valueLabel = TextView(this).apply {
-            textSize = 14f
-            setTextColor(0xFFF4F7FA.toInt())
-        }
-        val slider = SeekBar(this).apply {
-            max = 1 // approved layouts: four or five columns
-            progress = profilePrefs.getInt("app_columns", 5).coerceIn(4, 5) - 4
-            isFocusable = true
-            contentDescription = "Apps pro Reihe"
-        }
-        fun refreshColumns(value: Int) {
-            val safeValue = value.coerceIn(4, 5)
-            columnsButton.text = "Apps pro Reihe: $safeValue   ▾"
-            valueLabel.text = "$safeValue Apps pro Reihe"
-        }
-        refreshColumns(slider.progress + 4)
-        slider.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                val columns = progress + 4
-                refreshColumns(columns)
-                if (fromUser) {
-                    profilePrefs.edit().putInt("app_columns", columns).putInt("app_page", 0).apply()
-                }
-            }
-            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
-            override fun onStopTrackingTouch(seekBar: SeekBar?) {
-                // Rebuild only after the user releases the slider. The new
-                // home view replaces the entire control center hierarchy.
-                controlCenterOpen = false
-                controlCenterReturnFocus = null
-                renderHome()
-            }
-        })
-        dropdown.addView(valueLabel, LinearLayout.LayoutParams(-1, dp(30)))
-        dropdown.addView(slider, LinearLayout.LayoutParams(-1, dp(48)))
-        columnsButton.setOnClickListener {
-            val show = dropdown.visibility != View.VISIBLE
-            dropdown.visibility = if (show) View.VISIBLE else View.GONE
-            columnsButton.text = "Apps pro Reihe: ${profilePrefs.getInt("app_columns", 5).coerceIn(4, 5)}   ${if (show) "▴" else "▾"}"
-            if (show) slider.requestFocus()
-        }
-        panel.addView(columnsButton, LinearLayout.LayoutParams(-1, dp(48)).apply { bottomMargin = dp(6) })
-        panel.addView(dropdown, LinearLayout.LayoutParams(-1, dp(94)).apply { bottomMargin = dp(6) })
-        panel.addView(TextView(this).apply {
-            text = "Die Kacheln passen ihre Größe automatisch an. Alle Reihen nutzen dieselbe Breite; die Anzahl der Reihen ergibt sich aus deinen installierten Apps."
-            textSize = 11f
-            setTextColor(0xFF91A4B8.toInt())
-            setPadding(0, dp(2), 0, dp(6))
-        })
-    }
-
-    private fun addSleepTimerSection(panel: LinearLayout) {
-        panel.addView(TextView(this).apply {
-            text = "Sleep-Timer"
-            textSize = 19f
-            setTextColor(0xFFF4F7FA.toInt())
-            setPadding(0, dp(14), 0, dp(8))
-        })
-        sleepStatus = TextView(this).apply {
-            textSize = 13f
-            setTextColor(0xFFE0E8F0.toInt())
-            setPadding(0, 0, 0, dp(10))
-            isFocusable = false
-        }
-        panel.addView(sleepStatus)
-        val presets = listOf(1, 2, 15, 30, 45, 60, 90, 120, 150, 180, 210, 220)
-        val selector = TextView(this).apply {
-            text = "Zeit auswählen  ›"
-            textSize = 15f
-            gravity = Gravity.CENTER_VERTICAL
-            setTextColor(0xFFF4F7FA.toInt())
-            background = focusTileBackground()
-            setPadding(dp(16), dp(12), dp(16), dp(12))
-            isFocusable = true
-            isClickable = true
-            setOnFocusChangeListener { view, focused -> applyGlassFocus(view, focused) }
-            setOnClickListener {
-                val labels = presets.map { if (it < 15) "$it Minute · Test" else "$it Minuten" }.toTypedArray()
-                AlertDialog.Builder(this@MainActivity)
-                    .setTitle("Sleep-Timer einstellen")
-                    .setSingleChoiceItems(labels, -1) { dialog, which ->
-                        val minutes = presets[which]
-                        sleepQuickIndex = presets.indexOf(minutes)
-                        profilePrefs.edit().putInt("sleep_quick_index", sleepQuickIndex).apply()
-                        if (sleepTimer.start(minutes)) {
-                            timerHandler.removeCallbacks(timerTicker)
-                            renderSleepTimerStatus()
-                            timerHandler.post(timerTicker)
-                        } else {
-                            Toast.makeText(this@MainActivity, "Timer konnte nicht gestartet werden", Toast.LENGTH_SHORT).show()
-                        }
-                        dialog.dismiss()
-                    }
-                    .setNegativeButton("Abbrechen", null)
-                    .show()
-            }
-        }
-        panel.addView(selector, LinearLayout.LayoutParams(-1, dp(54)).apply { bottomMargin = dp(8) })
-        val cancel = TextView(this).apply {
-            text = "Timer abbrechen"
-            textSize = 14f
-            gravity = Gravity.CENTER
-            setTextColor(0xFFF4F7FA.toInt())
-            background = focusTileBackground()
-            isFocusable = true
-            isClickable = true
-            setOnFocusChangeListener { view, focused -> applyGlassFocus(view, focused) }
-            setOnClickListener {
-                sleepTimer.cancel()
-                timerHandler.removeCallbacks(timerTicker)
-                renderSleepTimerStatus()
-            }
-        }
-        panel.addView(cancel, LinearLayout.LayoutParams(-1, dp(46)))
-        renderSleepTimerStatus()
-        if (sleepTimer.isRunning()) timerHandler.post(timerTicker)
-    }
-
-    private fun renderSleepTimerStatus() {
-        val status = sleepStatus ?: return
-        val remaining = sleepTimer.remainingMillis()
-        if (remaining > 0L) {
-            val totalSeconds = (remaining + 999L) / 1000L
-            val hours = totalSeconds / 3600L
-            val minutes = (totalSeconds % 3600L) / 60L
-            val seconds = totalSeconds % 60L
-            status.text = if (hours > 0L) {
-                "Aktiv: %d:%02d:%02d verbleibend".format(hours, minutes, seconds)
-            } else {
-                "Aktiv: %02d:%02d verbleibend".format(minutes, seconds)
-            }
-        } else if (sleepTimer.hasExpired()) {
-            status.text = "Timer abgelaufen. Standby ist auf diesem Gerät noch nicht angebunden."
-        } else {
-            status.text = "Aus · Timer bis 220 Minuten, kurze Testzeiten inklusive"
-        }
-    }
-
-
-    private fun addSonySleepTimerSection(panel: LinearLayout) {
-        panel.addView(TextView(this).apply {
-            text = "Sony TV · Sleep-Timer"
-            textSize = 19f
-            setTextColor(0xFFF4F7FA.toInt())
-            setPadding(0, dp(18), 0, dp(8))
-        })
-        val status = TextView(this).apply {
-            textSize = 12f
-            setTextColor(0xFFB7C4D0.toInt())
-            text = if (sonyPrefs.getString("ip", null).isNullOrBlank()) {
-                "Noch nicht mit dem Sony-Fernseher verbunden."
-            } else {
-                "Gespeicherte Sony-Verbindung: ${sonyPrefs.getString("ip", "")}"
-            }
-            setPadding(0, 0, 0, dp(8))
-        }
-        panel.addView(status)
-        val configure = TextView(this).apply {
-            text = "Sony-Verbindung einrichten / prüfen"
-            textSize = 14f
-            gravity = Gravity.CENTER
-            setTextColor(0xFFF4F7FA.toInt())
-            background = focusTileBackground()
-            isFocusable = true
-            isClickable = true
-            setOnFocusChangeListener { view, focused -> applyGlassFocus(view, focused) }
-            setOnClickListener { showSonyConnectionDialog(status) }
-        }
-        panel.addView(configure, LinearLayout.LayoutParams(-1, dp(48)))
-    }
-
-    private fun showSonyConnectionDialog(status: TextView) {
-        val form = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(8), dp(20), 0)
-        }
-        val ipInput = android.widget.EditText(this).apply {
-            hint = "IP-Adresse des Sony-Fernsehers"
-            isSingleLine = true
-            inputType = android.text.InputType.TYPE_CLASS_TEXT
-            setText(sonyPrefs.getString("ip", ""))
-        }
-        val keyInput = android.widget.EditText(this).apply {
-            hint = "Pre-Shared Key"
-            isSingleLine = true
-            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
-            setText(sonyPrefs.getString("psk", ""))
-        }
-        form.addView(ipInput)
-        form.addView(keyInput)
-        form.addView(TextView(this).apply {
-            text = "Am TV zuerst Einstellungen → Netzwerk → Heimnetzwerk einrichten → IP-Steuerung öffnen. Authentifizierung auf „Normal und Pre-Shared Key“ stellen und dort einen Schlüssel festlegen. Anschließend IP-Adresse und denselben Schlüssel hier eintragen. Beide Geräte müssen im selben vertrauenswürdigen Heimnetz sein."
-            textSize = 11f
-            setTextColor(0xFF9EADBD.toInt())
-            setPadding(0, dp(8), 0, 0)
-        })
-        val dialog = AlertDialog.Builder(this)
-            .setTitle("Sony BRAVIA verbinden")
-            .setView(form)
-            .setNegativeButton("Abbrechen", null)
-            .setPositiveButton("Verbindung prüfen", null)
-            .create()
-        dialog.setOnShowListener {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                val ip = ipInput.text.toString().trim()
-                val psk = keyInput.text.toString()
-                if (ip.isBlank() || psk.isBlank()) {
-                    Toast.makeText(this, "Bitte IP-Adresse und Pre-Shared Key eingeben.", Toast.LENGTH_LONG).show()
-                    return@setOnClickListener
-                }
-                status.text = "Sony-Verbindung wird geprüft …"
-                dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
-                Thread {
-                    try {
-                        val info = SonyBraviaClient(ip, psk).getRemoteControllerInfo()
-                        sonyPrefs.edit()
-                            .putString("ip", ip)
-                            .putString("psk", psk)
-                            .putBoolean("sleep_timer_supported", info.sleepTimerCode != null)
-                            .putBoolean("sleep_timer_matches_power_off", info.sleepTimerCode != null && info.sleepTimerCode == info.powerOffCode)
-                            .putString("sleep_timer_code", info.sleepTimerCode)
-                            .putString("action_menu_code", info.actionMenuCode)
-                            .apply()
-                        runOnUiThread {
-                            val modelLabel = listOfNotNull(info.modelName, info.model).distinct().joinToString(" · ")
-                                .ifBlank { "Sony BRAVIA" }
-                            status.text = when {
-                                info.sleepTimerCode == null ->
-                                    "$modelLabel verbunden, aber Sony meldet keinen Sleep-Timer-Befehl. Ein alternativer Weg wird geprüft."
-                                info.sleepTimerCode == info.powerOffCode ->
-                                    "$modelLabel verbunden. Sony meldet SleepTimer, aber derselbe Code ist auch PowerOff/Sleep. Er wird nicht blind gesendet, damit der Fernseher nicht sofort ausgeht."
-                                else ->
-                                    "$modelLabel verbunden. Sony meldet einen eigenen Sleep-Timer-Befehl. Menüverhalten noch nicht bestätigt."
-                            }
-                            Toast.makeText(this, "Sony-Verbindung erfolgreich geprüft.", Toast.LENGTH_LONG).show()
-                            dialog.dismiss()
-                        }
-                    } catch (error: Exception) {
-                        runOnUiThread {
-                            status.text = "Verbindung fehlgeschlagen: ${error.localizedMessage ?: "Unbekannter Fehler"}"
-                            dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = true
-                        }
-                    }
-                }.start()
-            }
-        }
-        dialog.show()
     }
 
     private fun addControlAction(panel: LinearLayout, title: String, detail: String, action: String) {
