@@ -1297,41 +1297,48 @@ class MainActivity : Activity() {
 
     private fun effects(): LauncherEffects = if (currentPreset == PerformancePreset.CUSTOM) customProfile().effects() else LauncherEffects.forPreset(currentPreset)
 
+    /**
+     * Plume-inspired TV focus treatment: the selected surface rises toward the viewer,
+     * gains a crisp illuminated edge and settles with a short, smooth spring-like ease.
+     * The effect is deliberately implemented with native views for remote-control speed.
+     */
     private fun animateAppFocus(view: View, focused: Boolean) {
-        view.background = appTileBackground(focused)
-        view.elevation = if (focused) dp(12).toFloat() else dp(2).toFloat()
-        if (!effects().appTransitions) {
-            view.animate().cancel()
-            view.alpha = if (focused) 1f else 0.88f
-            view.scaleX = if (focused) 1.06f else 1f
-            view.scaleY = if (focused) 1.06f else 1f
-            view.translationX = 0f
-            view.elevation = if (focused) dp(10).toFloat() else 0f
-            return
-        }
         view.animate().cancel()
+        view.background = appTileBackground(focused)
+        view.pivotX = view.width / 2f
+        view.pivotY = view.height / 2f
+        val transitionsEnabled = effects().appTransitions
+        val scale = if (focused) 1.085f else 1f
+        val lift = if (focused) dp(18).toFloat() else 0f
+        val duration = if (focused) 210L else 165L
         view.animate()
-            .alpha(if (focused) 1f else 0.88f)
-            .scaleX(if (focused) 1.055f else 1f)
-            .scaleY(if (focused) 1.055f else 1f)
-            .translationX(if (focused) dp(5).toFloat() else 0f)
-            .setDuration(if (focused) 190L else 150L)
-            .setInterpolator(android.view.animation.DecelerateInterpolator())
+            .alpha(if (focused) 1f else 0.94f)
+            .scaleX(if (transitionsEnabled) scale else if (focused) 1.045f else 1f)
+            .scaleY(if (transitionsEnabled) scale else if (focused) 1.045f else 1f)
+            .translationZ(lift)
+            .translationY(if (focused) -dp(3).toFloat() else 0f)
+            .setDuration(if (transitionsEnabled) duration else 100L)
+            .setInterpolator(android.view.animation.DecelerateInterpolator(1.7f))
             .withLayer()
             .start()
-        view.elevation = if (focused) dp(12).toFloat() else 0f
+        view.elevation = if (focused) dp(16).toFloat() else dp(1).toFloat()
+        view.invalidate()
     }
 
     private fun applyGlassFocus(view: View, focused: Boolean) {
+        view.animate().cancel()
         view.background = controlSurfaceBackground(focused)
-        view.elevation = if (focused && (currentPreset != PerformancePreset.CUSTOM || customProfile().shadows)) dp(9).toFloat() else dp(1).toFloat()
-        if (focused) {
-            view.scaleX = 1.025f
-            view.scaleY = 1.025f
-        } else {
-            view.scaleX = 1f
-            view.scaleY = 1f
-        }
+        val shadowsEnabled = currentPreset != PerformancePreset.CUSTOM || customProfile().shadows
+        view.pivotX = view.width / 2f
+        view.pivotY = view.height / 2f
+        view.animate()
+            .scaleX(if (focused) 1.045f else 1f)
+            .scaleY(if (focused) 1.045f else 1f)
+            .translationZ(if (focused && shadowsEnabled) dp(10).toFloat() else 0f)
+            .setDuration(if (focused) 165L else 130L)
+            .setInterpolator(android.view.animation.DecelerateInterpolator(1.5f))
+            .start()
+        view.elevation = if (focused && shadowsEnabled) dp(11).toFloat() else dp(1).toFloat()
     }
 
     private fun glassStrength(): Int =
