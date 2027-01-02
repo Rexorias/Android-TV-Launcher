@@ -143,6 +143,8 @@ class MainActivity : Activity() {
             setPadding(dp(24), 0, dp(24), dp(24))
             setBackgroundColor(android.graphics.Color.TRANSPARENT)
             isFocusable = true
+            clipChildren = false
+            clipToPadding = false
         }
         val topBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -212,23 +214,21 @@ class MainActivity : Activity() {
         val appOrder = savedOrder.withIndex().associate { it.value to it.index }
         val visibleApps = catalog.loadApps().filterNot { it.packageName in hiddenPackages }
             .sortedWith(compareBy<LauncherApp> { appOrder[it.packageName] ?: Int.MAX_VALUE }.thenBy { it.title.lowercase() })
-        // The app area has a fixed available width. Each row divides that
-        // width evenly across the selected number of columns, so no spare
-        // space remains at the right and tile/icon sizes adapt automatically.
-        val appColumns = profilePrefs.getInt("app_columns", 5).coerceIn(2, 6)
+        // Keep the compact five-column presentation from the approved Beta 0.5
+        // layout. Four columns remain available as the only alternate density.
+        val appColumns = profilePrefs.getInt("app_columns", 5).coerceIn(4, 5)
         val appRows = visibleApps.chunked(appColumns)
-        val screenWidth = resources.displayMetrics.widthPixels
-        val rowHorizontalPadding = dp(25) // 5dp left + 20dp right
-        val tileGap = dp(12)
-        val availableRowWidth = (screenWidth - dp(48) - rowHorizontalPadding).coerceAtLeast(dp(1))
-        val tileWidth = ((availableRowWidth - tileGap * (appColumns - 1)) / appColumns).coerceAtLeast(dp(1))
-        val iconSize = (tileWidth * 0.70f).toInt().coerceAtMost((tileWidth - dp(24)).coerceAtLeast(dp(48)))
-        val tileHeight = iconSize + dp(24)
+        val tileGap = dp(10)
+        val tileHeight = dp(96)
+        val iconSize = dp(74)
         appRows.forEach { rowApps ->
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(5), dp(10), dp(20), dp(10))
+                weightSum = appColumns.toFloat()
+                setPadding(0, dp(7), 0, dp(7))
+                clipChildren = false
+                clipToPadding = false
             }
             rowApps.forEachIndexed { appIndex, app ->
                 val tile = FrameLayout(this).apply {
@@ -236,6 +236,8 @@ class MainActivity : Activity() {
                     isFocusable = true
                     isClickable = true
                     contentDescription = app.title
+                    clipChildren = false
+                    clipToPadding = false
                     setOnClickListener {
                         if (!catalog.launch(app)) Toast.makeText(
                             this@MainActivity, "App konnte nicht gestartet werden", Toast.LENGTH_SHORT
@@ -248,22 +250,30 @@ class MainActivity : Activity() {
                     }
                 }
                 tile.addView(ImageView(this).apply {
-                    setImageDrawable(app.icon)
+                    // Android TV banners take precedence; regular app icons remain
+                    // the compact fallback for apps without banner artwork.
+                    setImageDrawable(app.banner ?: app.icon)
                     scaleType = ImageView.ScaleType.FIT_CENTER
                     contentDescription = app.title
                     isFocusable = false
-                }, FrameLayout.LayoutParams(iconSize, iconSize, Gravity.CENTER))
-                row.addView(tile, LinearLayout.LayoutParams(tileWidth, tileHeight).apply {
+                    if (app.banner == null) setPadding(0, 0, 0, 0)
+                    else setPadding(dp(6), dp(6), dp(6), dp(6))
+                }, FrameLayout.LayoutParams(
+                    if (app.banner == null) iconSize else FrameLayout.LayoutParams.MATCH_PARENT,
+                    if (app.banner == null) iconSize else FrameLayout.LayoutParams.MATCH_PARENT,
+                    Gravity.CENTER
+                ))
+                row.addView(tile, LinearLayout.LayoutParams(0, tileHeight, 1f).apply {
                     if (appIndex < rowApps.lastIndex) marginEnd = tileGap
                 })
             }
             repeat(appColumns - rowApps.size) {
-                row.addView(View(this), LinearLayout.LayoutParams(tileWidth, dp(1)).apply {
+                row.addView(View(this), LinearLayout.LayoutParams(0, dp(1), 1f).apply {
                     if (it < appColumns - rowApps.size - 1) marginEnd = tileGap
                 })
             }
             content.addView(row, LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, tileHeight + dp(16)
+                LinearLayout.LayoutParams.MATCH_PARENT, tileHeight + dp(14)
             ))
         }
         continueSection = LinearLayout(this).apply {
@@ -273,6 +283,8 @@ class MainActivity : Activity() {
         content.addView(continueSection)
         root.addView(ScrollView(this).apply {
             isVerticalScrollBarEnabled = false
+            clipChildren = false
+            clipToPadding = false
             addView(content)
         })
 
@@ -1329,11 +1341,11 @@ class MainActivity : Activity() {
         }
         view.animate()
             .alpha(1f)
-            .scaleX(if (focused) 1.035f else 1f)
-            .scaleY(if (focused) 1.035f else 1f)
+            .scaleX(if (focused) 1.055f else 1f)
+            .scaleY(if (focused) 1.055f else 1f)
             .translationX(0f)
             .translationY(if (focused) -dp(2).toFloat() else 0f)
-            .setDuration(if (focused) 170L else 130L)
+            .setDuration(if (focused) 200L else 160L)
             .setInterpolator(android.view.animation.DecelerateInterpolator())
             .withLayer()
             .start()
