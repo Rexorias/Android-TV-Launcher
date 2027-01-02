@@ -21,3 +21,32 @@
 
 ## Validation status
 The latest app-grid and timer-state changes are committed to the beta-0.6-development branch. CI builds 143-146 succeeded for the recent timer and grid commits, and build 148 succeeded for the latest continuous-app-rows commit. CI confirms compilation and packaging only, not Sony hardware behavior, remote navigation, media-session integration, or wallpaper playback on the XR-65X94J. Do not publish this branch as a release until the remaining items and validation are complete.
+
+## Product backlog additions from user review — 2027-01-02
+
+These items are tracked for systematic implementation and validation. They are requirements / investigation tasks, not claims that the features are already implemented.
+
+### Media: Continue Watching artwork
+- Preserve the existing Watch Next data retrieval. Titles and playback progress are already being surfaced; do not rewrite the data query without evidence that it is faulty.
+- Investigate why Continue Watching cards can remain black while title and progress information are visible.
+- Audit the full artwork path: actual `posterArtUri` values returned by providers, URI scheme and access permissions, network access for HTTPS artwork, cache behavior, bitmap decoding, and final ImageView binding.
+- The current poster loader uses `ContentResolver.openInputStream(Uri.parse(uri))`. Verify whether the Sony / streaming-app providers return HTTPS URLs that this loader cannot open; add scheme-appropriate loading only after confirming the real URI types.
+- Keep existing card dimensions, image aspect / crop behavior, and layout. Do not invent fallback artwork when a provider supplies none.
+- Compare the implementation with proven Android TV Continue Watching projects, then validate real artwork for films and episodes on the Sony XR-65X94J.
+
+### Sony audio output quick setting
+- Required destination is the exact Sony quick-setting panel shown by the user: the selectable `TV-Lautsprecher` and `Audiosystem` entries.
+- Do not substitute a generic Android sound settings page or a different Sony sound panel.
+- Exclude already attempted approaches from being presented as new: `SpeakerDialogActivity`, `SoundSettingActivity`, the Beta 0.6 `HomeTheatreControl` attempt, and `Settings.ACTION_SOUND_SETTINGS`.
+- Continue researching a supported way to open the exact quick-setting panel on the Sony XR-65X94J / Android TV 12. Verify on device before marking complete.
+
+### Visual design consistency and background color selection
+- Audit the launcher and Control Center for inconsistent visual language; unify surfaces, backgrounds, contrast, focus states, borders, typography, and spacing while preserving previously approved app-icon sizes, banner/image widths, and layout measurements.
+- Add a user-selectable background color feature. The user states that the color choices were already discussed and predetermined; recover the exact previously agreed palette before implementation. Do not invent or silently replace the agreed colors.
+- Provide a visible selection UI and persist the selected background color. The feature was not included in the current Beta 0.6 implementation notes and must not be described as already implemented.
+- Validate the complete design and color choices on the Sony XR-65X94J at TV viewing distance.
+
+### Working method
+- Before implementing any item, compare the current branch and earlier Beta versions, previous attempts, user-approved measurements, and known device test results.
+- Retain working behavior and approved dimensions. Avoid reintroducing failed approaches or restarting from a generic baseline.
+- Treat code implementation, successful CI build, and successful on-device validation as separate completion states.
