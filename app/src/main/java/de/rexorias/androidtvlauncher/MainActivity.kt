@@ -1064,6 +1064,8 @@ class MainActivity : Activity() {
             GlassStyle.CLEAR -> strength * 62 / 100
             GlassStyle.FROSTED -> strength * 112 / 100
             GlassStyle.CRYSTAL -> strength * 82 / 100
+            GlassStyle.AURORA -> strength * 76 / 100
+            GlassStyle.SMOKE -> strength * 94 / 100
         }
         val focusBoost = if (focused) 18 else 0
         val fillAlpha = (baseAlpha + focusBoost).coerceIn(0, 150)
@@ -1071,6 +1073,8 @@ class MainActivity : Activity() {
             GlassStyle.CLEAR -> 70 + strength * 150 / 100
             GlassStyle.FROSTED -> 55 + strength * 175 / 100
             GlassStyle.CRYSTAL -> 95 + strength * 155 / 100
+            GlassStyle.AURORA -> 100 + strength * 145 / 100
+            GlassStyle.SMOKE -> 75 + strength * 150 / 100
         }.coerceIn(55, 245)
         val first = when (style) {
             GlassStyle.CLEAR -> 0x00FFFFFF
@@ -1357,12 +1361,16 @@ class MainActivity : Activity() {
             GlassStyle.CLEAR -> strength * 30 / 100
             GlassStyle.FROSTED -> strength * 68 / 100
             GlassStyle.CRYSTAL -> strength * 46 / 100
+            GlassStyle.AURORA -> strength * 58 / 100
+            GlassStyle.SMOKE -> strength * 64 / 100
         }
         val fillAlpha = (baseAlpha + if (focused) 12 else 0).coerceIn(0, 105)
         val edgeAlpha = when (style) {
             GlassStyle.CLEAR -> 65 + strength * 125 / 100
             GlassStyle.FROSTED -> 45 + strength * 145 / 100
             GlassStyle.CRYSTAL -> 85 + strength * 150 / 100
+            GlassStyle.AURORA -> 105 + strength * 130 / 100
+            GlassStyle.SMOKE -> 70 + strength * 145 / 100
         }.coerceIn(45, 235)
         val topColor = when (style) {
             GlassStyle.CLEAR -> 0x00FFFFFF
