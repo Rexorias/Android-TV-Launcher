@@ -709,7 +709,7 @@ class MainActivity : Activity() {
             Triple("⌁", "WLAN", Settings.ACTION_WIFI_SETTINGS),
             Triple("◉", "Bluetooth", Settings.ACTION_BLUETOOTH_SETTINGS),
             Triple("♫", "Ton", "launcher.audio_output"),
-            Triple("▣", "Bild", "launcher.picture_settings")
+            Triple("▣", "Bild", Settings.ACTION_DISPLAY_SETTINGS)
         )
         val quickGrid = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -1137,13 +1137,6 @@ class MainActivity : Activity() {
                         "com.sony.dtv.configsettings.SoundSettingActivity"
                     )
                     startActivity(sonySound)
-                }
-                "launcher.picture_settings" -> {
-                    val sonyPicture = Intent().setClassName(
-                        "com.sony.dtv.configsettings",
-                        "com.sony.dtv.configsettings.PictureSettingActivity"
-                    )
-                    startActivity(sonyPicture)
                 }
                 else -> startActivity(Intent(action))
             }
