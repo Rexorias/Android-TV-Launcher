@@ -98,3 +98,36 @@ The following previously reported defects and agreed design requirements must be
 - Verify Control Center remote navigation end-to-end.
 - Verify phone-imported photos retain sharpness and detail.
 - Verify Continue Watching cards show actual artwork and progress where providers supply them.
+
+
+## Product direction update — 2027-01-02: functional cleanup, glass on app tiles, real wallpaper delivery
+
+### Remove non-functional controls
+- Audit every visible control, slider, toggle, menu item and shortcut in the launcher and Control Center against its actual action.
+- Remove controls that do not perform a real, supported action. Do not leave decorative or placeholder controls that imply functionality.
+- Keep a control only when its action is implemented and can be verified on the target Sony XR-65X94J. If an action is unsupported on Android TV 12 / this Sony model, remove it or clearly omit it rather than exposing a dead setting.
+- The glass-strength control is an explicit exception: retain and finish it as a real setting, not a cosmetic-only slider.
+
+### Glass surface: launcher tiles and icons included
+- The adjustable glass effect must apply consistently to all intended glass surfaces, including app tiles / icon cards, not only the Control Center or background panels.
+- The user must be able to adjust glass intensity and see the change immediately; persist the selected value and apply it consistently after relaunch.
+- Audit both the card surface behind each app icon and the tile's focus state. Preserve icon artwork sharpness and do not wash out, blur or tint the icon image itself; the glass treatment belongs to the surrounding surface / overlay.
+- Research implementation patterns from existing Android TV launchers before changing the current renderer. Relevant references found:
+  - `tlfares/GlassLauncher`: precomputes a blurred static backdrop once at reduced resolution, then each glass panel draws its matching backdrop region with tint, specular highlight, inner glow and rim. Its README explicitly targets Android 7.1+ and explains why it avoids per-frame blur on modest TV GPUs.
+  - `B0redDev/glass-launcher`: framework Views, app banner tiles with focus zoom and gloss sweep, a backdrop / glass frame split, and a lightweight implementation tested on a Xiaomi Google TV 14.
+  - `KoolestTVLauncher/Koolest-TV-Launcher`: describes glass-edged menu/settings, background sampling behind moving panels, and a light sweep on focused posters.
+- These are design / engineering references, not code to copy blindly. Check licenses, Android API compatibility, and performance on the Sony XR-65X94J (Android TV 12) before choosing an approach. In particular, do not depend on Android 13+ AGSL shaders as the only path.
+- Acceptance: changing glass intensity visibly changes app tile surfaces as well as Control Center surfaces; focus remains readable; no frame drops or clipping during D-pad navigation.
+
+### Wallpaper library and actual animation
+- The user reports that the launcher still shows standard backgrounds and that the offered animated backgrounds do not visibly animate. Treat the current wallpaper experience as not delivered, regardless of catalog / renderer classes already present in source.
+- Audit the end-to-end route from picker entry → source selection → catalog response → preview → selected wallpaper persistence → renderer source → visible playback. Identify why the existing library sources are not reaching the actual home background.
+- Current source code advertises three catalog sources: Wikimedia Commons, Museum Open Access, and Animated CC0. The animated catalog currently reads `notgamermx/wallpaper` catalog entries with separate video URLs; `WallpaperRenderer` uses Android `VideoView` with lifecycle / visibility gates and a static poster fallback. Verify that the picker actually exposes these sources, that a selected animated entry passes its `videoUrl` through to the renderer, that the video is a supported codec/container on the Sony, and that playback really starts and loops. Do not label a background animated unless motion is visibly playing on the TV.
+- Investigate why the user continues to see default backgrounds despite the existing library code. Confirm the selected wallpaper preference, image/video source, network response, cache, renderer binding and fallback path. Show an honest error / unavailable state rather than silently reverting to the default wallpaper.
+- Improve the actual library quality and presentation: curated high-resolution still images, strong visual variety, categories / useful previews, correct attribution and license metadata, and genuinely animated high-quality loops. Do not use a low-resolution preview as the final 4K wallpaper.
+- Preserve the prior image decisions: full-bleed left/right wallpaper, no aspect-ratio distortion, 3840 px source-width target where available, no unnecessary recompression or downscaling of user-imported phone images, and correct runtime view bounds.
+- Acceptance: choose a still from each available source and confirm it persists after restart; choose an animated entry and observe continuous motion, correct looping, pause/resume behavior and a graceful static fallback on the Sony XR-65X94J.
+
+### Completion rule
+- A feature is not complete because a class, slider, menu entry, catalog source or preference key exists. It is complete only when its full user-facing path works and has been tested on the target TV.
+- Remove non-working controls instead of carrying them forward as visual promises. Do not make unrelated code changes while addressing one item.
