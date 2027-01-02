@@ -433,7 +433,7 @@ class MainActivity : Activity() {
             content.addView(ImageView(this).apply { setImageBitmap(bitmap); contentDescription = "QR-Code zum Fotoimport" },
                 LinearLayout.LayoutParams(dp(260), dp(260)))
             content.addView(TextView(this).apply {
-                text = "1. Handy mit demselben WLAN verbinden.\n2. QR-Code mit der Kamera scannen.\n3. Foto auswählen, anpassen und übernehmen.\n\nDie Verbindung ist nur für diesen Import aktiv."
+                text = "1. Handy mit demselben WLAN verbinden.\n2. QR-Code mit der Kamera scannen.\n3. Foto auswählen und das Original übertragen.\n\nDie Verbindung ist nur für diesen Import aktiv."
                 textSize = 15f
                 setTextColor(0xFFE8EDF3.toInt())
                 setPadding(0, dp(12), 0, dp(8))
@@ -449,6 +449,20 @@ class MainActivity : Activity() {
             server.stop()
             Toast.makeText(this, "Fotoimport konnte nicht gestartet werden: ${error.message}", Toast.LENGTH_LONG).show()
         }
+    }
+
+    private fun wallpaperCategoryLabel(category: String): String = when (category.lowercase()) {
+        "nature" -> "Natur"
+        "space" -> "Weltraum"
+        "abstract" -> "Abstrakt"
+        "anime" -> "Anime-inspirierte Szenerien"
+        "gaming" -> "Gaming-Welten"
+        "earth" -> "Erde"
+        "deep space" -> "Tiefer Weltraum"
+        "james webb" -> "James-Webb-Aufnahmen"
+        "moon" -> "Mond"
+        "mars" -> "Mars"
+        else -> category.replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
     }
 
     private fun showWallpaperLibrary(sourceId: String, sourceName: String) {
@@ -481,7 +495,7 @@ class MainActivity : Activity() {
                     }
                     wallpapers.groupBy { it.category.ifBlank { "Weitere" } }.toSortedMap().forEach { (category, entries) ->
                         list.addView(TextView(this).apply {
-                            text = category
+                            text = wallpaperCategoryLabel(category)
                             textSize = 16f
                             setTextColor(0xFFE8EDF3.toInt())
                             setPadding(dp(8), dp(12), dp(8), dp(8))
@@ -515,7 +529,11 @@ class MainActivity : Activity() {
                             setTextColor(0xFFF4F7FA.toInt())
                         })
                         details.addView(TextView(this).apply {
-                            text = "${wallpaper.artist}\n${wallpaper.license}"
+                            val resolution = if (wallpaper.width > 0 && wallpaper.height > 0) {
+                                "${wallpaper.width} × ${wallpaper.height} · "
+                            } else ""
+                            val motion = if (wallpaper.videoUrl != null) " · Animiert" else ""
+                            text = "$resolution${wallpaper.artist}\n${wallpaper.license}$motion"
                             textSize = 11f
                             maxLines = 3
                             setTextColor(0xFFB7C4D0.toInt())
