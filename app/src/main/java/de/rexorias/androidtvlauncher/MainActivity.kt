@@ -40,6 +40,7 @@ class MainActivity : Activity() {
     private lateinit var controlScrim: View
     private val permissionRequest = 4102
     private var controlCenterOpen = false
+    private var controlCenterReturnFocus: View? = null
     private val profilePrefs by lazy { getSharedPreferences("launcher_profile", MODE_PRIVATE) }
     private var currentPreset: PerformancePreset = PerformancePreset.MINI
     private val animationPickerRequest = 4201
@@ -782,8 +783,8 @@ class MainActivity : Activity() {
         val quickActions = listOf(
             Triple("⌁", "WLAN", Settings.ACTION_WIFI_SETTINGS),
             Triple("◉", "Bluetooth", Settings.ACTION_BLUETOOTH_SETTINGS),
-            Triple("♫", "Ton", "launcher.audio_output"),
-            Triple("▣", "Bild", Settings.ACTION_DISPLAY_SETTINGS)
+            Triple("▣", "Bild", Settings.ACTION_DISPLAY_SETTINGS),
+            Triple("▧", "Hintergrund", "launcher.wallpaper")
         )
         val quickGrid = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -804,8 +805,8 @@ class MainActivity : Activity() {
                     contentDescription = when (action.second) {
                         "WLAN" -> "WLAN und Netzwerk"
                         "Bluetooth" -> "Bluetooth-Geräte verbinden"
-                        "Ton" -> "Ton und Audioausgabe"
-                        else -> "Bild- und Anzeigeeinstellungen"
+                        "Bild" -> "Bild- und Anzeigeeinstellungen"
+                        else -> "Hintergrundbilder und Ambient Studio"
                     }
                     setOnClickListener { openSystemSettings(action.third) }
                     setOnFocusChangeListener { view, focused -> applyGlassFocus(view, focused) }
@@ -1230,32 +1231,10 @@ class MainActivity : Activity() {
             return
         }
         try {
-            when (action) {
-                "launcher.audio_output" -> {
-                    // First try the Sony Home Theatre Control entry point
-                    // identified in the reference BRAVIA launcher project.
-                    // Confirm the exact speaker-selection destination on the XR-65X94J.
-                    val sonySound = Intent().setClassName(
-                        "com.sony.dtv",
-                        "com.sony.dtv.HomeTheatreControl"
-                    )
-                    startActivity(sonySound)
-                }
-                else -> startActivity(Intent(action))
-            }
+            startActivity(Intent(action))
             closeControlCenter()
         } catch (_: Exception) {
-            val fallback = when (action) {
-                "launcher.audio_output" -> Settings.ACTION_SOUND_SETTINGS
-                "launcher.picture_settings" -> Settings.ACTION_DISPLAY_SETTINGS
-                else -> null
-            }
-            if (fallback != null) {
-                runCatching { startActivity(Intent(fallback)); closeControlCenter() }
-                    .onFailure { Toast.makeText(this, "Sony-Einstellung ist auf diesem Gerät nicht verfügbar", Toast.LENGTH_LONG).show() }
-            } else {
-                Toast.makeText(this, "Diese Einstellung wird vom Gerät nicht angeboten", Toast.LENGTH_LONG).show()
-            }
+            Toast.makeText(this, "Diese Einstellung wird vom Gerät nicht angeboten", Toast.LENGTH_LONG).show()
         }
     }
 
@@ -1343,6 +1322,7 @@ class MainActivity : Activity() {
 
     private fun openControlCenter() {
         if (controlCenterOpen) return
+        controlCenterReturnFocus = currentFocus
         controlCenterOpen = true
         controlScrim.alpha = 0f
         controlScrim.visibility = View.VISIBLE
@@ -1371,12 +1351,20 @@ class MainActivity : Activity() {
                     controlScroll.translationX = 0f
                     controlScrim.visibility = View.GONE
                     controlScrim.alpha = 1f
+                    restoreControlCenterFocus()
                 }.start()
             controlScrim.animate().alpha(0f).setDuration(170L).start()
         } else {
             controlScroll.visibility = View.GONE
             controlScrim.visibility = View.GONE
+            restoreControlCenterFocus()
         }
+    }
+
+    private fun restoreControlCenterFocus() {
+        val target = controlCenterReturnFocus?.takeIf { it.isAttachedToWindow && it.visibility == View.VISIBLE && it.isEnabled }
+        controlCenterReturnFocus = null
+        target?.requestFocus()
     }
 
     private fun firstFocusableDescendant(view: View): View? {
