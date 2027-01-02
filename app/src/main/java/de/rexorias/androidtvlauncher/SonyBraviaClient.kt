@@ -10,7 +10,8 @@ data class SonyRemoteInfo(
     val model: String?,
     val supportedKeys: Set<String>,
     val sleepTimerCode: String?,
-    val powerOffCode: String?
+    val powerOffCode: String?,
+    val actionMenuCode: String?
 )
 
 class SonyBraviaClient(
@@ -40,6 +41,7 @@ class SonyBraviaClient(
         val supported = linkedSetOf<String>()
         var sleepCode: String? = null
         var powerOffCode: String? = null
+        var actionMenuCode: String? = null
         fun inspect(value: Any?) {
             when (value) {
                 is JSONObject -> {
@@ -62,6 +64,12 @@ class SonyBraviaClient(
                         ) {
                             powerOffCode = code.takeIf { it.isNotBlank() }
                         }
+                        if (name.equals("ActionMenu", ignoreCase = true) ||
+                            name.equals("QuickSettings", ignoreCase = true) ||
+                            name.equals("Quick Settings", ignoreCase = true)
+                        ) {
+                            actionMenuCode = code.takeIf { it.isNotBlank() }
+                        }
                     }
                     val keys = value.keys()
                     while (keys.hasNext()) inspect(value.opt(keys.next()))
@@ -75,7 +83,8 @@ class SonyBraviaClient(
             model = systemData.optString("model").takeIf { it.isNotBlank() },
             supportedKeys = supported,
             sleepTimerCode = sleepCode,
-            powerOffCode = powerOffCode
+            powerOffCode = powerOffCode,
+            actionMenuCode = actionMenuCode
         )
     }
 
