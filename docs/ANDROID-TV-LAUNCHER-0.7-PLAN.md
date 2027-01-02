@@ -319,6 +319,21 @@ Erste Umsetzung:
 - [ ] Transportsteuerung nur dann anzeigen, wenn sie auf dem TV wirklich funktioniert.
 - [ ] YouTube-Abo-Feed als separate, authentifizierte Integration mit ausdrücklicher Zustimmung behandeln; nicht als vorgetäuschte vorhandene Funktion.
 
+### Fortschritt — Arbeitspaket 8
+Status: **CODE** (CI-Prüfung der letzten Änderung läuft; Sony-/Providerprüfung bleibt Teil des gebündelten Abschlusstests)
+
+- [x] Optionale aktive Mediensitzungen über Android MediaSessionManager integriert.
+- [x] Zugriff nur nach ausdrücklicher Freigabe über Androids Benachrichtigungszugriff; ohne Freigabe keine Sitzungsabfrage.
+- [x] Titel/Interpret anzeigen, wenn der aktive Provider Metadaten bereitstellt.
+- [x] Transportaktionen anhand der vom jeweiligen Player gemeldeten PlaybackState-Actions ein-/ausblenden; nicht unterstützte Knöpfe werden nicht angeboten.
+- [x] Keine Benachrichtigungstexte auslesen; der NotificationListenerService dient nur als Berechtigungs-Token für MediaSessionManager.
+- [x] GitHub Actions Run #264 (Service/Manifest) erfolgreich.
+- [ ] GitHub Actions Run #265 (Transportsteuerung nach Action-Capabilities) läuft.
+- [ ] Reales Verhalten und Providerabdeckung am Sony XR-65X94J im gemeinsamen Abschlusstest prüfen.
+- [ ] YouTube-Abo-Feed bleibt separate authentifizierte Integration und wird nicht als vorhandene Funktion vorgetäuscht.
+
+Code-Commits: `1e053ab33b8c7f69c2d88e0b3ab97f14ee08f168`, `60635c9b22299d2ed7b08816597aa55220879e06`, `7531aa4f012e80746e56e336242e5a41798ee943`, `9fd9e46adf7c445145f4ee14d187b842f7ee2dd8`.
+
 ### Arbeitspaket 9 — Einstellungen und Funktionsbereinigung
 - [ ] Jeden Schalter, Slider, Shortcut und Menüpunkt gegen reale Wirkung prüfen.
 - [ ] Nicht funktionierende Steuerelemente entfernen.
